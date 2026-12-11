@@ -74,6 +74,7 @@ separate **verified facts** from **inference** and **unverified behavior**.
 ## Repository layout
 
 ```
+HANDOFF.md               Operating manual and agent handoff
 *.md                     Topic docs + FAQ/glossary/entry points
 09-api-index/            Generated SDK/game API indexes and source map
 tools/                   Citation validator, bundle builder, avatar corpus scanners

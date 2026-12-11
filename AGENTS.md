@@ -36,6 +36,7 @@ You are an agent working on BONELAB content or code. This file tells you what to
 | Copy a working code-mod recipe | `14-code-mod-recipes.md` | Writing from memory |
 | Navigate SDK source/compile boundaries | `16-sdk-source-tour.md` | — |
 | Terminology | `15-glossary.md` | — |
+| Start here / handoff | `HANDOFF.md` | — |
 | Fast answer | `FAQ.md` | — |
 
 ## Non-negotiable truths
