@@ -158,7 +158,7 @@ After mapping, inspect the Avatar’s **Muscle & Settings** only if the model tw
 
 Measured example: 14 SkinnedMeshRenderers split as 11 body + 1 head + 2 hair. `Reset()` auto-fills `bodyMeshes` with every child SMR whose name does **not** contain `head` (case-insensitive), so a mesh named `Face` lands in `bodyMeshes`; assign it to `headMeshes` manually if that is your intent. [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:845-857] [local: `<MODS>/Anime.Generic/.../001.bundle`]
 
-**Blend shapes.** Enable `Blend Shapes` and `Legacy Blend Shape Normals` on import. The avatar system does not reference or drive named blend shapes; they are preserved on the mesh but only move if your Animator/code drives them. VRChat visemes/expressions/face tracking will not work out of the box. [wiki: Avatars.md] [12-avatar-and-rig-authoring.md] [web: https://creators.vrchat.com/avatars/face-tracking/]
+**Blend shapes.** Enable `Blend Shapes` and `Legacy Blend Shape Normals` on import. The avatar system does not reference or drive named blend shapes; they are preserved on the mesh but only move if your Animator/code drives them. VRChat visemes/expressions/face tracking will not work out of the box. [wiki: Avatars.md] [12-avatar-and-rig-authoring.md] [web: https://creators.vrchat.com/avatars/face-tracking/] Because the player avatar has no automatic face driver, eyes/blinks need an editor-added `EyeAndHeadAnimator` and speech-linked jaw motion comes only from LabFusion — see [37-avatar-animation-and-face-tracking.md](37-avatar-animation-and-face-tracking.md) §2.3/§3/§6.
 
 **Clothing / rigid attachments.**
 

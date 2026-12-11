@@ -26,6 +26,7 @@ separate **verified facts** from **inference** and **unverified behavior**.
 | Avatar runtime/selection/save/multiplayer | [`34-avatar-runtime-and-selection.md`](34-avatar-runtime-and-selection.md) |
 | Avatar performance and case studies | [`35-avatar-performance-and-case-studies.md`](35-avatar-performance-and-case-studies.md) |
 | Game update history / version correlation | [`36-game-update-history.md`](36-game-update-history.md) |
+| Avatar animation, eyes/head, visemes, face tracking | [`37-avatar-animation-and-face-tracking.md`](37-avatar-animation-and-face-tracking.md) |
 | Building a gun | [`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) |
 | Building an NPC | [`18-npc-creation.md`](18-npc-creation.md) |
 | Building a vehicle or destructible | [`21-vehicles-physics-destruction.md`](21-vehicles-physics-destruction.md) |
@@ -62,13 +63,13 @@ separate **verified facts** from **inference** and **unverified behavior**.
 ## Verification
 
 - Every `[src: path:line]` citation is mechanically checked to resolve to a real
-  file and in-range line (1,800+ validated citations).
+  file and in-range line (1,840 validated citations).
 - The code-mod recipe project was compiled against the installed BONELAB
   assemblies with `0 warnings / 0 errors`.
-- The KB is 45 markdown docs (~21.4k lines), audited in waves: docs 01–16 (17 where it
+- The KB is 47 markdown docs (~19.8k lines), audited in waves: docs 01–16 (17 where it
   intersects) by the independent audit (verdict **pass after fixes**, no remaining Critical/Major
   findings), 18–28 by separate wave-2 audits, 29–32 by a dedicated wave-3 audit,
-  and 33–35 by an avatar-wave audit.
+  33–35 by an avatar-wave audit, 36 by a game-history audit, and 37 by a face-animation audit.
 - Runtime claims that could not be observed in-game are marked `[INFERENCE]` or
   `[UNVERIFIED]`; no Unity Editor or in-game test was performed for most docs.
 
@@ -78,9 +79,10 @@ separate **verified facts** from **inference** and **unverified behavior**.
 HANDOFF.md               Operating manual and agent handoff
 *.md                     Topic docs + FAQ/glossary/entry points
 09-api-index/            Generated SDK/game API indexes and source map
-tools/                   Citation validator, bundle builder, avatar corpus scanners
+tools/                   Citation validator, bundle builder, avatar corpus scanners, public CI checker
 audit.md                 Independent audit report (docs 01–16)
 audit-avatar.md          Avatar-wave audit (12, 33–35)
+audit-avatar-face.md     Face-animation audit (37)
 marrow-kb.full.md        Single-file concatenation of the docs
 ```
 

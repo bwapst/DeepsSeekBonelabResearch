@@ -82,7 +82,7 @@ Rules for agents:
 
 ## 4. What each public patch changed for modding
 
-These summaries are limited to facts stated in the official announcement or SDK release notes. They are not full patch notes; follow the links for all changes.
+These summaries are limited to facts stated in the official announcement or SDK release notes; press-reported items are labelled as such and are not attributed to Stress Level Zero's notes. They are not full patch notes; follow the links for all changes.
 
 ### Patch #1 — 2022-10-20
 
@@ -102,7 +102,9 @@ The “18 months of core development” update. Official highlights:
 
 - **SDK 0.6.0, shipped one day earlier (2024-06-06):** new zones (`Zone`, `ZoneLink`, `ZoneEvents`, `ZoneLoadLevel`, zone ambience/music/chunk loader), `ZoneCuller`/`SceneChunk`, `DataCard` (`BoneTag`, `MonoDisc`), pallet dependencies, `CrateSpawner` replacing `SpawnableCratePlacer`, preview meshes, AssetWarehouse reload, Unity 2021.3.16f1, URP/dependency update. [web: https://github.com/StressLevelZero/MarrowSDK/releases/tag/0.6.0]
 - **Level-authoring features:** dynamically loaded Spawner Preview Meshes, zone rebuild, spawnable placement from the BONELAB pallet, spawn-gun sorting/filtering. [web: https://changelog.gg/games/bonelab-1592190/updates/2024-06-07-patch-4-42dd]
-- **Platform/content:** player-rig improvements, mod.io subscription downloads in-game, broad performance/material work. Press coverage also reported Quest 3 enhancements. [web: https://roadtovr.com/bonelab-update-quest-3-enhancements]
+- **Platform/content:** player-rig improvements, mod.io subscription downloads in-game, broad performance/material work. [web: https://changelog.gg/games/bonelab-1592190/updates/2024-06-07-patch-4-42dd]
+
+Press-reported platform work, not stated in the official notes: **Quest 3 enhancements** such as improved anisotropic filtering and foveated rendering. [web: https://www.roadtovr.com/bonelab-update-quest-3-enhancements/]
 
 This is the boundary for the modern zone/crate/pallet authoring model. Claims about `CrateSpawner`, DataCards, or the rebuilt zone system do not apply to launch/Patch 1/2-era content without checking compatibility.
 
@@ -113,10 +115,10 @@ SDK **1.1.0** shipped the same day. Modding-relevant additions:
 - **Impact Properties + `SurfaceDataCard`:** surfaces define impact effects and can recommend a physics material.
 - **ZoneAggro:** spawned enemies in a zone are alerted to the player.
 - **SpawnForce:** CrateSpawner decorator applies linear/angular velocity at spawn.
-- **GridWalls / Grid Mats / GlowMats** in the Backlot; material cleanup across the game.
-- **Avatar Surface Data:** option to set a `SurfaceDataCard` for avatars.
-- **Mod.io Connect** auto-fills the connect URL/code; side-loaded repository JSON no longer requires the `types` dictionary.
-- **RigManager scripts moved from Bonelab to Marrow**; player-rig arm twist now factors wrist neutral/range.
+- **GridWalls / Grid Mats / GlowMats** in the Backlot; material cleanup across the game. [web: https://changelog.gg/games/bonelab-1592190/updates/2024-07-18-patch-5-1a94]
+- **Avatar Surface Data:** option to set a `SurfaceDataCard` for avatars. [web: https://changelog.gg/games/bonelab-1592190/updates/2024-07-18-patch-5-1a94]
+- **Mod.io Connect** auto-fills the connect URL/code; side-loaded repository JSON no longer requires the `types` dictionary. [web: https://changelog.gg/games/bonelab-1592190/updates/2024-07-18-patch-5-1a94]
+- **RigManager scripts moved from Bonelab to Marrow**; player-rig arm twist now factors wrist neutral/range. [web: https://changelog.gg/games/bonelab-1592190/updates/2024-07-18-patch-5-1a94]
 - SDK release note also adds `SurfaceDataPainter` and experimental Level Utilities (reflection/light probes, volumetrics). [web: https://github.com/StressLevelZero/MarrowSDK/releases/tag/1.1.0]
 
 ### Patch #6 — 2024-08-27
@@ -139,7 +141,7 @@ Controller-tracking fix for a SteamVR 2.8 / OpenXR-SteamVR runtime regression; O
 
 ## 5. SDK releases vs game updates
 
-| SDK | Release date | Game pairing | What it adds/changes († = game/Backlot-only source) |
+| SDK | Release date | Game pairing | SDK + paired-update highlights († = game/Backlot source, not in the SDK release body) |
 |---|---|---|---|
 | 0.6.0 | 2024-06-06 | Patch #4, one day later | Zones, zone links/items, chunk/culler, DataCards, pallet dependencies, CrateSpawner, Unity 2021.3.16f1, URP updates |
 | 1.1.0 | 2024-07-18 | Patch #5, same day | ImpactProperties/SurfaceDataCard, ZoneAggro, SpawnForce, SurfaceDataPainter; GridWalls† and RigManager move† |
@@ -149,7 +151,7 @@ Controller-tracking fix for a SteamVR 2.8 / OpenXR-SteamVR runtime regression; O
 Sources: SDK features — [web: https://github.com/StressLevelZero/MarrowSDK/releases/tag/0.6.0] [web: https://github.com/StressLevelZero/MarrowSDK/releases/tag/1.1.0] [web: https://github.com/StressLevelZero/MarrowSDK/releases/tag/1.2.0] [web: https://github.com/StressLevelZero/MarrowSDK/releases/tag/1.2.1]. Game/Backlot-only † items — [web: https://changelog.gg/games/bonelab-1592190/updates/2024-07-18-patch-5-1a94] [web: https://changelog.gg/games/bonelab-1592190/updates/2024-08-27-patch-6-58d3].
 
 Caveats:
-- The 0.6.0/1.1.0/1.2.0 pairings are date-plus-release-note evidence, not an official SLZ “SDK X = Game Patch Y” table. The exact same-day pairs are strong; older SDK-to-patch claims are `[INFERENCE]`.
+- The 1.1.0 pairing is explicit in the Patch 5 announcement, which names “Marrow SDK 1.1.0”; the 0.6.0 and 1.2.0 version pairings are date-only and `[INFERENCE]`. None of these is an official SLZ “SDK X = Game Patch Y” table.
 - SDK 1.2.1 landing on the same day as a `public_hotfix` branch update is not proof that players received 1.2.1-compatible content. The live public branch remained 16240753.
 - Patch names are marketing labels, not semantic versions. Do not sort them as semver or infer that every integer had a release.
 
@@ -201,7 +203,7 @@ When a game or SDK update appears:
 ## Gotchas
 
 - Changelog.gg lists 8 updates; its “Latest update 20 May 2026” is site metadata, not a BONELAB release. Do not cite it as a game update.
-- Patch 4’s press coverage called it the first major update in more than a year; the official notes say “18 months of core development.” That gap is consistent with the Patch 3 beta branch, not a shipped Patch 3. [web: https://roadtovr.com/bonelab-update-quest-3-enhancements]
+- Patch 4’s press coverage called it the first major update in more than a year; the official notes say “18 months of core development.” That gap is consistent with the Patch 3 beta branch, not a shipped Patch 3. [web: https://www.roadtovr.com/bonelab-update-quest-3-enhancements/]
 - The 2024-08-29 build 15513957 appears after Patch 6 with no official note; it may be a small build, but do not invent content.
 - A `public_hotfix` build on 2026-12-08 is not a Patch 7. Patch 7 is only a forward-looking statement in the Patch 6 notes.
 - Steam news dates are publication dates; SteamDB build timestamps can differ by hours. Use the date shown, not a local timezone conversion.
@@ -213,7 +215,7 @@ When a game or SDK update appears:
 - Cross-checked changelog.gg's update index: 8 entries, no Patch 3.
 - Read SteamDB app/depot pages: release date 2022-09-29; `public` build 16240753; `public_beta` “patch 03” build 10606174; `public_hotfix` build 27224932.
 - Read SteamDB patch pages for builds 9764158 (Patch 1), 9979078 (Patch 2), 13970975 (Patch 5), 15443078 (Patch 6), and 16240753 (hotfix).
-- Read GitHub releases for SDK 0.6.0, 1.1.0, 1.2.0, and 1.2.1; matched dates and feature notes.
+- Read Road to VR's 2024-06-07 Patch 4 article; its “first major update” framing and Quest 3 details are press-reported and are labelled as such, not attributed to the Steam notes.
 - Cross-checked the live game version with `01` and the local install log; no Unity/game launch was performed for this doc.
 - No game assets, binaries, or full patch-note copies are included.
 

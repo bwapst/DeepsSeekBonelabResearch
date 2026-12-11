@@ -113,6 +113,16 @@ Terms are defined as they are used in this KB. Version-specific behavior is note
 
 **Hand pose** — Serialized finger/transform pose used by avatars and weapons; Extended ships pose assets under `Data/HandPose`.
 
+## Avatar animation and face tracking
+
+**RealisticEyeMovements** — Third-party eye/head-animation package vendored into `Assembly-CSharp` under its original namespace. It ships `EyeAndHeadAnimator`, `LookTargetController`, `ControlData`, eye/eyelid rotation limiters, and the `CritDampTweenQuaternion` struct. It is not an official SDK type; the Extended SDK supplies authoring dummy scripts for it.
+
+**EyeAndHeadAnimator** — `RealisticEyeMovements.EyeAndHeadAnimator : MonoBehaviour`: procedural eye look, blinks, and head tween. Referenced by `PuppetMasta.BehaviourHead._eyeBlinker`, i.e. **NPC heads only**. The player-avatar path never attaches one; a custom avatar gets it only if you add it in the editor.
+
+**JawFlapper** — LabFusion class that turns voice amplitude into a jaw angle (max 40°, 12/s decay). Owner and remote clients each simulate it locally; the jaw angle is not in the network payload.
+
+**Viseme** — A mouth shape mapped to a phoneme, normally driven from speech audio. BONELAB ships no viseme/lip-sync/phoneme system; VRChat viseme and ARKit face-tracking setups stay inert unless your own code drives the shapes. NPC faces are clip/Animator-driven, and LabFusion's jaw flap is the only speech-linked mouth motion.
+
 ## Weapons/NPC (Extended/runtime)
 
 **Gun** — Game runtime weapon component (`SLZ.Marrow.Gun`): fire modes, RPM, muzzle/eject/slide/hammer/cartridge state, reload/fire methods. Not in the official SDK.

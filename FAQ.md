@@ -40,6 +40,9 @@ Only with Extended SDK (or a code mod). Build the prefab from the Minimal Rifle 
 **How do I make an avatar?**
 Humanoid FBX → prefab → `SLZ.VRMK.Avatar` component (body meshes, wrist bones, eye center) → `AvatarCrate` → pack. See `12-avatar-and-rig-authoring.md`.
 
+**Do avatars blink, move their eyes, or lip-sync?**
+NPCs do: `PuppetMasta.BehaviourHead` drives `RealisticEyeMovements.EyeAndHeadAnimator` for eye look/blinks and `SubBehaviourFaceanim` for face clips. Player and custom avatars get **no** automatic face driver — the shipped game has no viseme/lip-sync/ARKit subsystem; LabFusion only flaps the jaw from voice amplitude. See `37-avatar-animation-and-face-tracking.md` §2.3, §3, §6.
+
 **How do I wire a button to a light?**
 Fixture DataCard into the scene → `EventActuator` input from the fixture's circuit → set High/Low thresholds → add the Light GameObject to Input Rose/Fell events. See `13` §4.
 

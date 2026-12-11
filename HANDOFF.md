@@ -46,12 +46,12 @@ If an artifact is missing, create a minimal version before spawning writers. Do 
 
 ## 1. Current state
 
-- **44 published markdown docs**, roughly **21,000 lines**, **1,801 validated citations** at the last handoff.
-- Single-file bundle: **44 sections**, `marrow-kb.full.md`.
-- Published repo before this handoff: **55 files**, including `audit.md`, `audit-avatar.md`, `tools/`, and API indexes; this file adds one more.
+- **47 published markdown docs**, roughly **19,800 lines**, **1,840 validated citations** at this handoff.
+- Single-file bundle: **46 sections**, `marrow-kb.full.md`.
+- Published repo includes `audit.md`, `audit-avatar.md`, `audit-avatar-face.md`, `tools/` (including the public CI checker), and API indexes.
 - Current docs cover ecosystem/setup, warehouse/crates/pallets, runtime systems, editor/Backlot, Extended SDK, code modding, workflows, pitfalls, pallets/serialization, game internals, avatars, levels, weapons, NPCs, custom components, vehicles, save data, Quest, shaders, LabFusion, debugging, architecture, UI, level scripting, audio/VFX, and avatar import/runtime/performance.
-- Latest completed wave: **custom avatars** — `33-avatar-modding-and-import.md`, `34-avatar-runtime-and-selection.md`, `35-avatar-performance-and-case-studies.md`, plus corrections to `12-avatar-and-rig-authoring.md`.
-- Current known-good audit reports: `audit.md` (docs 01–16, 17 where it intersects), `audit-avatar.md` (12, 33–35), plus internal wave reports in `_research/`.
+- Latest completed wave: **avatar animation and face tracking** — `37-avatar-animation-and-face-tracking.md`, plus `36-game-update-history.md` and its audit fixes; earlier custom-avatar wave: `33-avatar-modding-and-import.md`, `34-avatar-runtime-and-selection.md`, `35-avatar-performance-and-case-studies.md`, and corrections to `12-avatar-and-rig-authoring.md`.
+- Current known-good audit reports: `audit.md` (docs 01–16, 17 where it intersects), `audit-avatar.md` (12, 33–35), `audit-avatar-face.md` (37, plus doc 36 recheck), plus internal wave reports in `_research/`.
 
 Verify the current state rather than trusting this snapshot:
 
@@ -436,7 +436,7 @@ Public mod creator handles for attribution are allowed. Machine-state dates used
 
 - Published tree at the last handoff is clean: no real username, profile path, email, ID, token, save data, or complete third-party JSON.
 - `publish.py` sanitizes known local paths; it is not a proofreader.
-- Public docs 33–35 use `<MODS>`/`<BONELAB_INSTALL>` and no real private paths.
+- Public docs 33–37 use `<MODS>`/`<BONELAB_INSTALL>` and no real private paths.
 
 ---
 
@@ -531,7 +531,7 @@ Carry these forward instead of overclaiming:
 Confirm a real gap before starting; do not duplicate existing docs.
 
 1. **New SDK/game version delta.** Snapshot the new package and game assembly, diff against 1.2.0/1.2.1, update version pins, regenerate API index, add a delta doc. Highest priority when the game updates.
-2. **Avatar animation/viseme/face-tracking layer.** Docs 33–35 cover import/performance; the actual blendshape/animator/face-tracking driver is thin. Test what drives blendshapes, visemes, eye/face tracking, and custom Animator controllers.
+2. **Avatar animation follow-ups.** Resolve the `[UNVERIFIED]` items in `37` §Open questions: whether built-in avatar prefabs carry `EyeAndHeadAnimator`, the eyelid blendshape write path, `SubBehaviourFaceanim` clip vs weight writes, and the eye animator's per-frame cost.
 3. **Quest device profiling.** Measure avatar/level load, frame time, memory, texture compression, and streaming on actual Quest hardware; turn the current budget guidance into observed data.
 4. **LabFusion module authoring and sync edge cases.** Custom messages, modules, ownership, late join, avatar/content downloads, and host/client mismatch. Pin the tested Fusion version.
 5. **Extended SDK weapon internals.** `29` covers attachments/ammo; deepen `Gun`/magazine/projectile/recoil/animation internals only if source/decompile supports it.

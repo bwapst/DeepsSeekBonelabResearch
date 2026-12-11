@@ -538,7 +538,7 @@ The import step enables `Blend Shapes`, but neither the SDK `Avatar` nor the run
 
 ### 9.3 Eye tracking
 
-No eye-tracking component is required or validated. The eye bones (`LeftEye`/`RightEye`) are read for position; the runtime measurement `_eyeLfLocal`, `_eyeRtLocal`, `_skullCameraLocal` suggests the game derives view/camera points from them. Keep eye bones inside the head mesh and roughly level with the pupils. `[INFERENCE]` from field names + gizmo math. [game: Il2CppSLZ.Marrow.dll]
+No eye-tracking component is required or validated. The eye bones (`LeftEye`/`RightEye`) are read for position; the runtime measurement `_eyeLfLocal`, `_eyeRtLocal`, `_skullCameraLocal` suggests the game derives view/camera points from them. Keep eye bones inside the head mesh and roughly level with the pupils. `[INFERENCE]` from field names + gizmo math. [game: Il2CppSLZ.Marrow.dll] For the NPC-only `EyeAndHeadAnimator`, the runtime eye/jaw fields, and the no-viseme inventory, see [37-avatar-animation-and-face-tracking.md](37-avatar-animation-and-face-tracking.md) §2.3/§3.
 
 ### 9.4 Clothing / extra bones
 

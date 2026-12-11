@@ -174,6 +174,7 @@ Published **2026-08-18**. Current step-by-step for MelonLoader → BoneLib → F
 - `N:\<BONELAB_INSTALL>\MelonLoader\Latest.log` — `MelonLoader v0.7.2`, `Game Version: 1.744.58126`, Unity 2021.3.16f1, BoneLib 3.1.4, LabFusion 1.14.3; base path recorded as `O:\<OLD_INSTALL>\BONELAB`.
 - `N:\<BONELAB_INSTALL>\BONELAB_Steam_Windows64_Data\globalgamemanagers` — baked string `1.744.58126`.
 - `N:\<BONELAB_INSTALL>\Mods` — BoneLib.dll, LabFusion.dll, MThreadFBT.dll, RagdollPlayer.dll, RagdollView.dll; `UserLibs` empty.
+- `N:\<BONELAB_INSTALL>\MelonLoader\Il2CppAssemblies\Assembly-CSharp.dll` — game interop assembly; a read-only `ilspycmd` decompile supplies the `RealisticEyeMovements.*` eye/head surface, the `PuppetMasta.BehaviourHead`/`SubBehaviourFaceanim` face types, and the jaw/face fields in `37-avatar-animation-and-face-tracking.md`. `LabFusion.dll` (same folder) supplies `LabFusion.Voice.JawFlapper`.
 - `C:\Users\<USER>\AppData\LocalLow\Stress Level Zero\BONELAB\Mods` — downloaded/packed content mods (separate from code `Mods`).
 
 ## Unreachable / not usable
