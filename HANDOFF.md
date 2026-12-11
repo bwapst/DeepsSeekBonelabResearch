@@ -22,6 +22,28 @@ These are mandatory roles and gates, not optional polish. A wave with writers bu
 
 ---
 
+
+
+## 0.1 Required operating artifacts
+
+Create these on the first run; keep them current during every wave. They make the project resumable without relying on conversation history.
+
+| Artifact | Purpose | Owner |
+|---|---|---|
+| `RUN_STATE.md` | Current wave, phase, agents, file ownership, checks, blockers, next action | Orchestrator / integrator |
+| `WAVES/<date>-<slug>/MANIFEST.md` | Per-wave scope, non-goals, acceptance, assigned files, audit target | Orchestrator |
+| `RESEARCH_BACKLOG.yml` | Machine-readable queue with priorities, prerequisites, status | Orchestrator |
+| `DECISIONS.md` | Durable record of scoping/versioning choices and rejected alternatives | Integrator |
+| `CHANGELOG.md` | What each wave changed, audited, fixed, and published | Integrator |
+| `RESEARCH_REPRO.md` + `snapshots/` | Commands, tool versions, corpus counts/hashes, expected outputs | Researcher + integrator |
+| `tools/doctor.py` | Environment/capability check for a new machine | Orchestrator |
+| `tools/check_all.py` | One-command local quality gate | Integrator |
+| `tools/pii_scan.py` | Machine PII baseline; agent review still required | Privacy + integrator |
+| `.github/workflows/kb-check.yml` | Public CI checks that do not need local game/SDK files | Integrator |
+| `tools/compile_snippets.py` or a test project | Validate code recipes against interop assemblies where feasible | Verifier |
+
+If an artifact is missing, create a minimal version before spawning writers. Do not let a wave depend on an undocumented command or a single agent's memory.
+
 ## 1. Current state
 
 - **44 published markdown docs**, roughly **21,000 lines**, **1,801 validated citations** at the last handoff.
@@ -70,6 +92,27 @@ Recommended shape for a large wave: **3 parallel writers + 1 independent verifie
 
 ---
 
+### 2.1 Agent orchestration and timeboxes
+
+- Default large wave: **up to 4 writers, 1 independent verifier, 1 privacy agent, 1 integrator**. Keep total concurrent research agents at or below 5 unless the slices are genuinely independent.
+- Every task prompt starts with: `Read HANDOFF.md first`, then gives one target file, non-goals, source paths, existing docs to read, acceptance criteria, and the exact validation command.
+- One file has one writer. Verifiers are read-only. Privacy agents may edit only for redaction. Integrators own routing/bundle/publish.
+- Use the harness's parallel task/agent mechanism; do not serialize independent slices. Do not poll while agents run; wait for results or do local work.
+- **Hard timebox:** 25–30 minutes per agent for a normal doc. At ~20 minutes, send a finalize message: "stop expanding, write the current findings, mark unresolved claims, run validation, report." Partial, marked findings are better than an unfinished agent.
+- Agent report format:
+
+```text
+STATUS: complete | partial | blocked
+FILES: changed/created paths
+CHECKS: command -> result (exit code / count)
+FINDINGS: highest-risk facts or defects
+UNRESOLVED: claims still [UNVERIFIED] and why
+NEXT: exact action for the next owner
+```
+
+- If an agent dies or is cancelled: read its output file and `_research` report first; inspect the harness's agent/job record if available; resume the remaining slice without duplicating completed paragraphs. Record the recovery in `RUN_STATE.md`.
+- Never let a writer mark their own work verified. Never let an agent silently edit a file owned by another.
+
 ## 3. Research workflow
 
 ### Phase A — Reconnaissance
@@ -112,6 +155,85 @@ The integrator updates routing/counts/bundle, runs all gates, publishes, commits
 
 ---
 
+### 3.1 Durable run state and crash recovery
+
+`RUN_STATE.md` is the first file a resumed instance reads. Minimum template:
+
+```markdown
+# Run state
+
+wave_id:
+started:
+head:
+phase: recon | writing | verification | privacy | integration | published
+active_agents:
+files:
+checks:
+blockers:
+next_action:
+```
+
+Update it:
+- before spawning writers;
+- after the verifier report;
+- after privacy sign-off;
+- after publication (record the pushed SHA).
+
+`WAVES/<date>-<slug>/MANIFEST.md` must record: topic, why it is next, scope/non-goals, file owners, acceptance criteria, audit file, and publication target. This is the contract the verifier checks against.
+
+Crash/resume procedure:
+1. Read `RUN_STATE.md` and the newest wave manifest.
+2. Run `git status`, `git log --oneline -5`, and `python tools/check_all.py` (or the local equivalents).
+3. List partial outputs in the KB and `_research`; read the last audit/privacy reports.
+4. Check harness agent/job records for partial results. Recover reports before re-running an agent.
+5. Reconcile file ownership; do not start a second writer on a file that already has content.
+6. Update `RUN_STATE.md` with the recovery action, then resume at the recorded phase.
+
+Conversation history is not a recovery mechanism. The files are.
+
+### 3.2 Machine-readable backlog and topic selection
+
+When no user task is pending, choose from `RESEARCH_BACKLOG.yml`; do not invent a new topic before checking it.
+
+```yaml
+- id: avatar-animation-face-tracking
+  title: Avatar animation, visemes, and face tracking
+  priority: 2
+  status: ready        # proposed | ready | active | blocked | verifying | done | stale
+  prerequisites: [avatar docs 33-35]
+  sources: [SDK, game interop, installed avatars]
+  deliverable: 36-avatar-animation-and-face-tracking.md
+  acceptance: independent verifier + privacy sign-off; citations; bundle/routing updated
+  blockers: []
+```
+
+Selection rules:
+- Prefer user-requested work; then version/source breakage; then a topic that unblocks other docs; then the highest-impact remaining gap.
+- Require available primary sources. If a topic needs hardware/Unity/game access that is absent, mark it `blocked` with the missing capability and choose the next eligible item.
+- Check existing docs first; if the topic is already covered, update it instead of creating a duplicate.
+- One active wave at a time. Do not start a second wave while verification/privacy/publish is incomplete.
+- Record the choice and rationale in `DECISIONS.md`.
+
+### 3.3 Bootstrap and environment doctor
+
+A fresh instance runs `tools/doctor.py` before research. It reports `OK`, `WARN`, or `BLOCKED` for:
+
+- repository clone and remote; `git status`; current branch and HEAD;
+- `gh auth status` (never print tokens);
+- Python version; `UnityPy` import; `ilspycmd` version;
+- SDK 1.2.0/1.2.1 source trees; Backlot; SDK project;
+- BONELAB executable, `MelonLoader/Il2CppAssemblies`, `Mods`, `UserData`;
+- Unity editor and headset availability;
+- network access; write access to the KB and repo.
+
+It prints a capability matrix:
+- **FULL**: source + game + tools available; all research modes.
+- **REPO-ONLY**: docs/tools only; no local SDK/game claims, mark runtime claims `[UNVERIFIED]`.
+- **OFFLINE**: local sources only; web-dependent claims marked `[STALE]`/`[UNVERIFIED]`.
+- **BLOCKED**: missing a prerequisite that cannot be substituted.
+
+Do not fabricate local scans when the doctor says the prerequisite is missing. Record the mode in `RUN_STATE.md`.
+
 ## 4. Source hierarchy and environment
 
 The authoritative local working set is the private KB plus the installed SDK/game/research trees. Published docs must not expose the private machine layout.
@@ -149,6 +271,26 @@ If a version changes, snapshot the new package/game assembly, diff it, update `0
 
 ---
 
+### 4.1 Version watch and reproducibility snapshots
+
+Before a wave, record the environment in `snapshots/<date>/manifest.json`:
+- SDK/Backlot/Extended versions;
+- BONELAB build and assembly hashes;
+- BoneLib/LabFusion/MelonLoader versions;
+- installed pallet counts and avatar/level/weapon corpus totals;
+- Python/UnityPy/ilspycmd versions;
+- commands run and exact output counts.
+
+`RESEARCH_REPRO.md` lists the command, expected output, and units for every metric cited in a doc. If an expected output changes, treat the doc as stale until re-measured.
+
+Version-watch routine:
+- Check the SLZ registry/package version, Steam app manifest, and SDK changelog.
+- Diff the new SDK/package/game assembly against the previous snapshot.
+- If changed: create a delta wave, update `01-ecosystem-and-setup.md`, regenerate/update the API index, and add a "what changed" doc.
+- Mark affected docs stale via `last_verified`/`applies_to`; do not silently rewrite historical claims.
+
+Corpus drift is normal: installed pallets are not a fixed dataset. Record the scan date and counts; never compare totals from different dates as if they were the same sample.
+
 ## 5. Documentation contract
 
 Every topic doc follows the existing house style:
@@ -184,6 +326,20 @@ Rules:
 
 ---
 
+### 5.1 Maintenance checklist for every doc
+
+Before calling a doc finished:
+- [ ] It has the required frontmatter and sections.
+- [ ] Every non-obvious claim has an exact citation or an uncertainty marker.
+- [ ] It does not duplicate a deep dive; it links to the owner doc.
+- [ ] `README.md`, `_research/repo-readme.md`, `AGENTS.md`, and `ENTRYPOINT.md` route it.
+- [ ] `FAQ.md`, `15-glossary.md`, and `sources.md` are updated if the topic adds a term/source.
+- [ ] `_research/build_bundle.py` `ORDER` includes it if it belongs in the bundle.
+- [ ] `_research/publish.py` `ROOT_DOCS` includes it if it is outside the numbered-doc glob.
+- [ ] Status counts, bundle section count, and citation count are refreshed.
+- [ ] No orphan docs: every root doc is routed or explicitly marked internal.
+- [ ] `RUN_STATE.md`, `CHANGELOG.md`, and `RESEARCH_BACKLOG.yml` reflect the change.
+
 ## 6. Verification gates
 
 Run from the local KB unless stated otherwise.
@@ -216,6 +372,44 @@ Then inspect the published clone: docs present, bundle sections, no real usernam
 
 ---
 
+### 6.1 Automated self-check and CI
+
+`tools/check_all.py` is the local one-command gate. It must:
+1. run the citation validator and fail on nonzero;
+2. run the bundle builder; verify the section count equals `ORDER` and all docs are present;
+3. check relative Markdown links and orphan docs;
+4. run the PII regex/allowlist baseline (agent review still required);
+5. check code-fence balance and reject `TODO`/placeholder markers;
+6. verify README/status counts and publish inclusion;
+7. optionally check API-index freshness against the current SDK;
+8. run `python -m py_compile` on published tools.
+
+Exit nonzero on any failure. The integrator must run it after the last content edit.
+
+CI has two tiers:
+- **Public CI** (`.github/workflows/kb-check.yml`): links, bundle order, PII regex, Markdown structure, tool syntax. It cannot resolve local SDK/game paths.
+- **Local full gate**: everything above plus `[src:]`/`[wiki:]`/`[game:]` resolution and local corpus checks. This remains mandatory before publication.
+
+Tooling upgrades to implement as part of the gate:
+- Citation validator: resolve `[local:]` paths/lines and check `[web:]` URLs or cached snapshots.
+- PII scanner: usernames/profile paths/emails/IDs/tokens/save-data patterns, with an allowlist for public mod handles; never a substitute for the privacy agent.
+- Snippet compiler: extract C# blocks and compile them against the interop assemblies where feasible; label results "compile-tested" or "compile-shaped".
+
+### 6.2 Severity and stop criteria
+
+Severity applies to the published doc, not to the agent's confidence:
+
+- **P0** — secret/PII leak, destructive instruction, or factually unsafe claim. Blocks publication and requires user escalation.
+- **P1** — compile-breaking member/namespace/signature, corrupt example, or reversed core contract. Blocks.
+- **P2** — material factual error, wrong count/unit, or cross-doc contradiction. Blocks until fixed or explicitly accepted by the user.
+- **P3** — wording, citation drift, cosmetic/table issue, or non-blocking uncertainty. May ship if listed in the audit and run state.
+
+Stop rules:
+- No wave is complete with unresolved P0/P1/P2.
+- Stop expanding a doc when the assigned sections are covered and two verification iterations produce no new primary-source findings. Do not pad to hit a line count.
+- Respect the per-agent timebox and the wave's stated budget; partial, marked results are acceptable.
+- If blocked by a missing capability, record the blocker, mark the topic `blocked`, and choose the next eligible backlog item — do not fabricate a workaround.
+
 ## 7. Privacy and personal-information protocol
 
 Mandatory. The published repo is public; the private working tree is not.
@@ -246,6 +440,16 @@ Public mod creator handles for attribution are allowed. Machine-state dates used
 
 ---
 
+### 7.1 Data and privacy lifecycle
+
+- **Never store raw user data.** Do not retain real save files, account identifiers, logs containing usernames, or unredacted machine paths in the KB.
+- Sanitize at write time: use placeholders in notes and docs immediately; do not rely on the publish step to clean up later.
+- `_research/` is private: raw decompiled dumps, agent reports, scan outputs, and logs may live there but must not be published.
+- At wave end, delete raw logs/save data that are no longer needed; keep only redacted metrics, commands, and reports that support the docs.
+- The privacy agent checks the final docs, scripts, and published tree. Its report is part of the wave record.
+- Never rewrite public git history without explicit user authorization. If a leak is found in history, stop and escalate; deleting the current file does not unpublish old blobs.
+- Public mod creator handles are allowed attribution. Private paths, emails, IDs, tokens, save names/hashes/timestamps, and full third-party JSON are not.
+
 ## 8. Publishing to GitHub
 
 The repo is the deliverable. Every completed wave must be uploaded.
@@ -270,6 +474,41 @@ If a new doc is added, also update:
 - `_research/publish.py` `ROOT_DOCS` only if the file is outside the numbered-doc glob.
 
 ---
+
+### 8.1 Authority and escalation
+
+Autonomous without asking:
+- read-only research, source inspection, decompilation, local scans;
+- writing/editing docs and reports;
+- running validation, bundle, and non-destructive checks;
+- publishing after the independent verifier and final privacy sign-off;
+- fixing P0/P1/P2 findings and updating routing/counts.
+
+Ask the user first:
+- rewriting public history, force-push, deleting docs, or removing published material;
+- accepting an unresolved P2 or shipping with a P0/P1;
+- launching Unity/BONELAB, installing paid software, or changing hardware/account settings;
+- uploading game assets, binaries, or third-party content;
+- changing external accounts/repositories or permissions;
+- any destructive command outside the KB/repo, or any legal/ethical ambiguity.
+
+If no user is available, take the conservative path, record the decision and blocker in `RUN_STATE.md`, and continue only with work that does not require approval.
+
+### 8.2 Decision log and changelog
+
+`DECISIONS.md` records durable choices:
+
+```markdown
+## YYYY-MM-DD — short title
+Decision:
+Why:
+Alternatives considered:
+Consequences / follow-up:
+```
+
+Use it for scope, version pins, doc ownership, rejected approaches, and publishing decisions. It prevents the next instance from re-litigating settled work.
+
+`CHANGELOG.md` records each wave: date, docs added/changed, findings fixed, audit/privacy status, bundle count, pushed SHA. Update it at integration; an unpublished or unrecorded wave is incomplete.
 
 ## 9. Known limitations and unverified areas
 
@@ -303,6 +542,15 @@ Confirm a real gap before starting; do not duplicate existing docs.
 For every wave, write new docs as `36-...`, `37-...`, etc. Do not renumber existing files.
 
 ---
+
+### 10.1 Web and offline research protocol
+
+- Prefer primary sources: official SDK/package docs, Stress Level Zero wiki, GitHub repository/README/changelog, game patch notes. Use blogs/YouTube only for discovery, not as sole evidence for an API.
+- Record URL and access date; cite the specific page, not a search-results page.
+- Check the page's version/date. A 2022 tutorial may describe a removed API; cross-check against source.
+- Cache or quote the minimal relevant passage when the page is volatile; link the stable URL.
+- If the network is unavailable: continue with local sources, mark web-dependent/current-state claims `[STALE]` or `[UNVERIFIED]`, and record the limitation. Do not fabricate a fetch or a quote.
+- Never scrape private data or bypass access controls. Follow the same PII rules for quoted material.
 
 ## 11. Copy-paste prompts for future agents
 
@@ -348,6 +596,23 @@ Report changed files, counts, checks, and the pushed SHA. Never fabricate a push
 
 ---
 
+## 11A. First-run runbook for a new instance
+
+Do this before writing a new doc:
+
+1. Locate the KB and repo; read `HANDOFF.md`, `AGENTS.md`, and `RUN_STATE.md` if present.
+2. Clone/fetch the repo; verify remote HEAD and clean worktree.
+3. Run `tools/doctor.py`; record the capability mode.
+4. Run `tools/check_all.py` or the local equivalents from §6; record failures.
+5. Read the newest wave manifest, audit, privacy report, and `RESEARCH_BACKLOG.yml`.
+6. If a wave is active/partial, resume it from `RUN_STATE.md` instead of starting a new one.
+7. Choose the highest-priority `ready` backlog item with available sources; write `DECISIONS.md` rationale.
+8. Create `WAVES/<date>-<slug>/MANIFEST.md` and update `RUN_STATE.md`.
+9. Spawn the writers, independent verifier, and privacy agent with the prompts in §11.
+10. Run the phase gates, publish, and update `RUN_STATE.md`, `CHANGELOG.md`, and the backlog status.
+
+Target: first write starts within ~30 minutes of a clean clone. If setup is blocked, state exactly which capability is missing and what research mode is still possible.
+
 ## 12. Definition of done
 
 A research wave is done only when all are true:
@@ -358,6 +623,11 @@ A research wave is done only when all are true:
 - [ ] Privacy agent ran **after** the final edits; no PII in docs/scripts/published tree.
 - [ ] Citation validator exits 0; bundle builder exits 0; links resolve.
 - [ ] README/repo-readme status counts and bundle sections are current.
+- [ ] `RUN_STATE.md` and the wave manifest reflect the final phase.
+- [ ] `RESEARCH_BACKLOG.yml`, `CHANGELOG.md`, and `DECISIONS.md` are updated.
+- [ ] `tools/check_all.py` passes; the bundle section count is current; no orphan docs.
+- [ ] `snapshots/` and `RESEARCH_REPRO.md` record any new corpus/version measurements.
+- [ ] The authority/escalation matrix was followed; any P3 acceptance is recorded.
 - [ ] Published repo contains the docs and any reusable tools.
 - [ ] Commit is pushed; remote HEAD matches local; worktree clean.
 - [ ] Final report names the checks run and any residual limitations.
