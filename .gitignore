@@ -1,0 +1,7 @@
+_research/
+09-api-index/_generated/
+09-api-index/__pycache__/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
