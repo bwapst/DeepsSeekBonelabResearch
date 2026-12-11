@@ -242,3 +242,5 @@ Format/code sanity: code fences are balanced (33: 2, 34: 26, 35: 2); the edited 
 `34:368-375`, `34:425-432`, `34:444-456`, and `33:376-381` are syntactically well formed; headings and tables
 around `35:130-136`, `35:176-190`, and `35:480-497` have consistent column counts. No duplicate or orphaned text
 from the edits was found.
+
+- Post-fix note: the F9 table-header wording nit was corrected after this recheck (`35` now labels “Bundles / material slots”).
