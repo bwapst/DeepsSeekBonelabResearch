@@ -43,6 +43,7 @@ ORDER = [
     "33-avatar-modding-and-import.md",
     "34-avatar-runtime-and-selection.md",
     "35-avatar-performance-and-case-studies.md",
+    "36-game-update-history.md",
     "09-api-index/sdk-api-1.2.0.md",
     "09-api-index/sdk-api-1.2.1-delta.md",
     "09-api-index/game-runtime-types.md",

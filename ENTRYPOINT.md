@@ -34,6 +34,7 @@ Marrow SDK 1.2.0/1.2.1, Marrow Backlot 1.2.0, community Extended Marrow SDK 1.2.
 | Avatar authoring / import / crate | `12-avatar-and-rig-authoring.md`, `33-avatar-modding-and-import.md` |
 | Avatar runtime, selection, save, multiplayer | `34-avatar-runtime-and-selection.md` |
 | Avatar performance, optimization, case studies | `35-avatar-performance-and-case-studies.md` |
+| Game update history / version correlation | `36-game-update-history.md` |
 | SDK source navigation / compile boundaries | `16-sdk-source-tour.md` |
 | Real installed-mod case studies | `17-real-mod-case-studies.md` |
 | Failures and fixes | `08-pitfalls-troubleshooting.md` |

@@ -25,6 +25,7 @@ separate **verified facts** from **inference** and **unverified behavior**.
 | Building an avatar | [`12-avatar-and-rig-authoring.md`](12-avatar-and-rig-authoring.md), [`33-avatar-modding-and-import.md`](33-avatar-modding-and-import.md) |
 | Avatar runtime/selection/save/multiplayer | [`34-avatar-runtime-and-selection.md`](34-avatar-runtime-and-selection.md) |
 | Avatar performance and case studies | [`35-avatar-performance-and-case-studies.md`](35-avatar-performance-and-case-studies.md) |
+| Game update history / version correlation | [`36-game-update-history.md`](36-game-update-history.md) |
 | Building a gun | [`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) |
 | Building an NPC | [`18-npc-creation.md`](18-npc-creation.md) |
 | Building a vehicle or destructible | [`21-vehicles-physics-destruction.md`](21-vehicles-physics-destruction.md) |
@@ -64,7 +65,7 @@ separate **verified facts** from **inference** and **unverified behavior**.
   file and in-range line (1,800+ validated citations).
 - The code-mod recipe project was compiled against the installed BONELAB
   assemblies with `0 warnings / 0 errors`.
-- The KB is 44 markdown docs (~21k lines), audited in waves: docs 01–16 (17 where it
+- The KB is 45 markdown docs (~21.4k lines), audited in waves: docs 01–16 (17 where it
   intersects) by the independent audit (verdict **pass after fixes**, no remaining Critical/Major
   findings), 18–28 by separate wave-2 audits, 29–32 by a dedicated wave-3 audit,
   and 33–35 by an avatar-wave audit.

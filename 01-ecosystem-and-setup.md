@@ -90,6 +90,8 @@ It does **not** help with content authoring, is not required for single-player o
 
 Game-version mapping evidence: the local install's Unity/IL2CPP build reports `1.744.58126` [local: N:\<BONELAB_INSTALL>\MelonLoader\Latest.log:21]; the newest public Steam build is `16240753` from 2024-10-31 [web: https://steamdb.info/patchnotes/16240753/]; the Fusion wiki (updated for current mod releases) states Patch #6 is still the default/live version on Steam and Meta [web: https://github.com/Lakatrazz/BONELAB-Fusion/wiki]. No official SLZ page maps build number to version string, so the `1.744.58126` = "Patch 6 + Oct-2024 hotfix" mapping is `[INFERENCE]` from those three facts.
 
+**Update history:** for the dated timeline of which game patch shipped with which SDK release (and which era a claim belongs to), see `36-game-update-history.md`.
+
 ### Repository status (checked 2026-12-10)
 
 | Repository | Status | Last activity |
