@@ -419,6 +419,8 @@ PropSender.SendPropCreation(marrowEntity, entity =>
 
 `PropSender.SendPropCreation` queues an entity, requests an ID from the host, then broadcasts `NetworkPropCreate` keyed by `MarrowEntity` hash. It only works on entities that passed `MarrowEntityPatches.Awake` (not pooled, not under an `Avatar`, not under `AntiHasher`). [game: LabFusion.dll 1.14.3 › LabFusion.Senders.PropSender; LabFusion.Marrow.Patching.MarrowEntityPatches]
 
+Player-avatar sync (`PlayerRepAvatarData` → `RigAvatarSetter`, calibration fallback) is covered in `34-avatar-runtime-and-selection.md` §8.
+
 ### 7.4 Custom extenders (advanced, high risk)
 
 `EntityComponentManager.RegisterComponent<T>()` is public and `EntityComponentExtender<TComponent>` is public abstract (`OnRegister/OnUnregister`). In principle a module can add a custom component synchronizer: register the extender type in `OnModuleRegistered`, then it is auto-applied to every entity created afterwards. This is **not** a documented API and depends on identical registration order on every peer, because `ComponentPathData.ComponentIndex` is the extender's index within the entity. Prefer plain module messages plus `NetworkEntityReference` unless you need per-object pose/state density. `[INFERENCE from EntityComponentManager/EntityComponentExtender implementations]`

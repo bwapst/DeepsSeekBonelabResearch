@@ -2,7 +2,7 @@
 title: Avatar and rig authoring
 applies_to: Marrow SDK 1.2.0 / 1.2.1 (identical avatar code), BONELAB 1.744.58126, Extended 1.2.1
 confidence: high (field/type facts), medium (runtime behavior inferred from IL2CPP stubs)
-last_verified: 2026-12-10
+last_verified: 2026-12-12
 ---
 
 # Avatar and Rig Authoring
@@ -14,11 +14,17 @@ last_verified: 2026-12-10
 - Only `wristLf`/`wristRt` bone **fields** are required by the script; every other Humanoid bone except an explicit optional list is required by the **editor validator** (and by the wiki: "All other bones are required even if they are listed as optional in Unity"). [wiki: Avatars.md]
 - Eye position is mandatory: Eye bones **or** `eyeCenterOverride`. All body measurements are **fractions of eye height**, not of mesh size.
 - Ellipse values (`_chestEllipseX`, `_waistEllipseZ`, `_hipsEllipseNegZ`, …) are ratios of eye height. They drive the scene-view body gizmos and the runtime's generated body/limb meshes.
-- `AudioVarianceData` holds only `audioClips`; the game picks a random clip per event. The SDK `Avatar` exposes 11 slots, the runtime exposes ~20 (impacts, spawn, agro, unAgro, …).
+- `AudioVarianceData` holds only `audioClips`; the game picks a random clip per event. The SDK `Avatar` exposes 10 slots, the runtime exposes 19 (the same 10 plus impacts, spawn, agro, unAgro).
 - Hand poses are `HandPose` ScriptableObjects (script GUID `c8dee6e90fb12c2b7cf1301d97ee90d8` in Extended); a `Grip` stores one `handPose`, and `HandPoseAnimator` applies it. `HandPose2` is a newer variant with per-axis pose arrays.
 - `AvatarCrate` is empty (`class AvatarCrate : SpawnableCrate`). Its serialized state is `GameObjectCrate`'s: `_mainAsset`, `_previewMesh`, `_customQuality`, `_previewMeshQuality`, `_maxLODLevel`, `_colliderBounds`.
 - Avatar scale is the prefab root's transform scale combined with eye height measured at runtime `[INFERENCE]`; real mods ship one prefab/crate per size (e.g. "1.0 Scale", "1.25 Scale").
 - Editor red dot at `position + rotation*(-1,1,0)` means: no Animator, no eye bone/override, missing required bone/ref, or missing wrist field. It is drawn only while the Avatar is selected.
+
+## Deep dives
+
+- `33-avatar-modding-and-import.md` — Blender/VRM/VRoid/FBX import, Unity/VRMK setup, materials, `AvatarCrate` packing, pack/test loop, import traps.
+- `34-avatar-runtime-and-selection.md` — `RigManager` lifecycle, selection/save APIs, gameplay props, LabFusion avatar sync, runtime recipes.
+- `35-avatar-performance-and-case-studies.md` — installed-avatar corpus metrics, PC/Quest budgets, optimization recipes, case studies, release checklist.
 
 ## 1. Type model
 
@@ -32,7 +38,7 @@ last_verified: 2026-12-10
 | `AvatarEditor` (custom inspector + scene handles + validation) | `Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs` | editor-only |
 | `SLZ.Marrow.Warehouse.AvatarCrate` | `Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AvatarCrate.cs` | runtime assembly |
 | `SLZ.Data.AudioVarianceData` | `Scripts/SLZ.Marrow/SLZ.Data/AudioVarianceData.cs` | runtime assembly |
-| Game `Il2CppSLZ.VRMK.Avatar` | `Il2CppSLZ.Marrow.dll` (decompiled) | game runtime, adds stats/measurements/20 audio slots |
+| Game `Il2CppSLZ.VRMK.Avatar` | `Il2CppSLZ.Marrow.dll` (decompiled) | game runtime, adds stats/measurements/19 audio slots |
 
 `Avatar` is declared `[AddComponentMenu("MarrowSDK/Avatar")]`, `[HelpURL("…/wiki/Avatars")]`, `partial` across the three files. [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:12-17]
 
@@ -158,7 +164,7 @@ Gotcha: several tooltips still quote an older default (`.068`) that no longer ma
 | `Constants` | 12 float consts (see 1.3) | used by `[Range]` |
 | `SoftEllipse` | struct, 4 floats + 6 consts | limb cross-sections |
 | `SoftBulge` | class, 16 floats + 2 Transforms | torso bulges |
-| `HandSchematic` | struct: `Vector3 thumb1/index1/middle1/ring1/pinky1`; `float thumb2/thumb3/index2/index3/middle2/middle3/ring2/ring3/pinky2/pinky3`; 15-arg ctor | SDK declares it but only the runtime uses it (`handSchematicLf/Rt`, `DefaultLf`, `DefaultRt`) [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:740-776] |
+| `HandSchematic` | struct: `Vector3 thumb1/index1/middle1/ring1/pinky1`; `float thumb2/thumb3/index2/index3/middle2/middle3/ring2/ring3/pinky2/pinky3`; 15-arg ctor | SDK declares it but only the runtime uses it (`handSchematicLf/Rt`; the defaults are `Avatar.HandSchematic.DefaultLf/DefaultRt`) [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:740-776] |
 | `ArtOffsets`, `PoseOffsets`, `ArtTransforms` | empty classes | placeholders; serialized as empty objects in prefabs [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:730-738] [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:778-780] |
 
 ### 1.8 Editor-only vs runtime-only members
@@ -173,7 +179,7 @@ Gotcha: several tooltips still quote an older default (`.068`) that no longer ma
 | `Reset()` | `Avatar.cs` | Component reset auto-fill |
 | `PrecomputeAvatar()`, `PrecomputeAvatar(float eyeHeight)` | game runtime | Builds measurement caches |
 | `RefreshBodyMeasurements()`, `RefreshBodyMeasurements(Avatar calibrationAvatar)` | game runtime | Recompute from a calibration avatar |
-| `SetPlayerInseam(float)`, `SetPlayerWingspan(float)` | game runtime | Calibration overrides |
+| `SetPlayerInseam(float inseem, float height)`, `SetPlayerWingspan(float wingspan, float height)` | game runtime | Calibration overrides |
 | `ComputeMass(float normalizeTo82 = 0.5f)`, `ComputeBaseStats()` | game runtime | Fill `_mass*`, `_strength*`, `_agility`, `_speed`, `_vitality`, `_intelligence`, `_strengthGrip` |
 | `OnWriteTransforms`, `OnRefreshBodyMeasurements` (`Action`) | game runtime | Hooks for `AvatarExtension` |
 | `GenerateTorsoMesh`, `GenerateChestMesh`, `GeneratePelvisMesh`, `GenerateSkullMesh`, `GenerateSpineMesh`, `GenerateSpineLowMesh`, `GenerateArmUpperMesh`, `GenerateArmLowerMesh`, `GenerateLegUpperMesh`, `GenerateLegLowerMesh`, `GenerateBreastMesh`, `GenerateButtMesh` | game runtime | Public mesh generators consuming the ellipse/bulge data |
@@ -189,7 +195,7 @@ Runtime adds, beyond the SDK fields listed above:
 - **Extra audio slots**: `torsoImpactSoft`, `torsoImpactHard`, `limbImpactSoft`, `limbImpactHard`, `headImpactSoft`, `headImpactHard`, `spawn`, `agro`, `unAgro`.
 - **Derived measurements** (dozens): `_armLength`, `_armUpperLength`, `_armLowerLength`, `_carpalLength`, `_clavicleLength`, `_legUpperLength`, `_legLowerLength`, `_footLength`, `_armPercent`, `_shoulderToPalmPercent`, `_palmOffsetLength`, `_skullHeight`, `_chestHeight`, `_pelvisHeight`, `_height`, `_eyeHeight`, `_heightPercent`, `_eyeHeightPercent`, `_c1HeightPercent`, `_t1HeightPercent`, `_sacrumHeightPercent`, `_chestToShoulderPerc`, `_cervicalRom`, `_thoracicRom`, `_lumbarRom`, `_clavicularRom`, `_skullCameraLocal`, `_eyeLfLocal`, `_eyeRtLocal`, `_jawLocal`, `_palmLfLocalPerc`, `_palmRtLocalPerc`, spine segment percentages.
 - **`surfaceData`** (runtime `SurfaceData`) alongside the serialized `surfaceDataCard`.
-- **`_handSchematicLf`/`_handSchematicRt`** protected properties (get + protected set), `DefaultLf`/`DefaultRt` statics, and static default bulges `DefaultBreastFemale`, `DefaultBreastMale`, `DefaultAbdomen`, `DefaultGroinMale`.
+- **`_handSchematicLf`/`_handSchematicRt`** protected properties (get + protected set), `Avatar.HandSchematic.DefaultLf`/`DefaultRt` statics, and static default bulges on `Avatar.SoftBulge` (`DefaultBreastFemale`, `DefaultBreastMale`, `DefaultAbdomen`, `DefaultGroinMale`).
 - **`hasUpperChest`**, `handSize`, `handSizeMult`, `tippyToeExtension`, `toeHeight`, `hipPelvisOffset`, `sternumOffset`, `palm*PosOffset`.
 
 Consequence for authoring: values typed into the SDK inspector are the *only* inputs; the game derives height, mass, strength, collision volumes and velocity limits from them. There is no way in-editor to see the derived stats beyond the gizmos. [game: Il2CppSLZ.Marrow.dll] (SDK field list as cited above)
@@ -219,8 +225,8 @@ Note: Middle and Little fingers are optional only for the *bone-presence* check;
 ### 2.3 Eyes, eye height, and why everything is a ratio
 
 - Eye presence check in the editor: `animator.GetBoneTransform(HumanBodyBones.LeftEye) == null && eyeCenterOverride == null` → warning HelpBox (not an error). The gizmo path treats the same condition as fatal and draws the red dot. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:542-545] [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:18-24]
-- Eye world position: `eyeCenterOverride.position` if set, else `LeftEye.position`.
-- `eyeCenterHeight = (Inverse(animator.rotation) * (eyeWorld - animator.position)).y` — i.e. **height of the eye above the Animator root, in root space**.
+- Eye point: with both eye bones, `eyeWorld` is the midpoint of `LeftEye`/`RightEye`; `eyeCenterOverride.position` supplies the height and is the eye source only when eye bones are absent. With both an override and eye bones, the gizmo projects the override onto each eye's forward axis; it is a tuning shortcut, not the actual eye point.
+- `eyeCenterHeight = (Inverse(animator.rotation) * (eyeWorld - animator.position)).y` — i.e. **height of the eye above the Animator root, in root space**; when an override is set, its position is used for this height calculation.
 - Every ellipse, `_headTop`, `_chinY`, `_crotchBottom` is multiplied by this number. `_headTop` is "Crown of head Y from EyeHeight / eyeHeight", `_crotchBottom` is "Bottom of crotch from hipCenter / eyeHeight".
 
 [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:40-50] [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:656-657]
@@ -302,7 +308,7 @@ That is the entire SDK type; the game runtime `Il2CppSLZ.Data.AudioVarianceData`
 
 ### 4.2 Slots
 
-SDK `Avatar` (11): `footstepsWalk`, `footstepsJog`, `highFallOntoFeet`, `smallEffort`, `bigEffort`, `smallPain`, `bigPain`, `dying`, `dead`, `recovery`. Inspector exposes 9 of them, with these labels:
+SDK `Avatar` (10): `footstepsWalk`, `footstepsJog`, `highFallOntoFeet`, `smallEffort`, `bigEffort`, `smallPain`, `bigPain`, `dying`, `dead`, `recovery`. Inspector exposes 9 of them, with these labels:
 
 | Inspector label | Field | Tooltip |
 |---|---|---|
@@ -338,7 +344,7 @@ Two ScriptableObject types exist:
 
 | Type | Namespace / file | Create menu | Shape |
 |---|---|---|---|
-| `HandPose` | `SLZ.Marrow.Data` — `Scripts/SLZ.Marrow/SLZ/Marrow/HandPose.cs` (MarrowSDKExt) / `SDK Extras/Assembly-CSharp/SLZ/Marrow/Data/HandPose.cs` (repo zip) | `StressLevelZero/HandPose` | `primaryAxis`, `secondaryAxis`, `wristOffset`, `swingRotationLimit`, `twistRotationLimit`, `PoseDataGroup[] poseData`, `leftOffsetRotation`, `rightOffsetRotation` |
+| `HandPose` | `SLZ.Marrow` in the MarrowSDKExt package (`Scripts/SLZ.Marrow/SLZ/Marrow/HandPose.cs`); the repo-zip copy is `SLZ.Marrow.Data` (`SDK Extras/Assembly-CSharp/SLZ/Marrow/Data/HandPose.cs`); runtime is `Il2CppSLZ.Marrow.HandPose` | `StressLevelZero/HandPose` | `primaryAxis`, `secondaryAxis`, `wristOffset`, `swingRotationLimit`, `twistRotationLimit`, `PoseDataGroup[] poseData`, `leftOffsetRotation`, `rightOffsetRotation` |
 | `HandPose2` | `SLZ.Data` — `Scripts/Assembly-CSharp/SLZ/Data/HandPose2.cs` | `StressLevelZero/HandPose2` | same plus `PoseDataGroup.neutral`, `pitchPositive/Negative`, `rollPositive/Negative`, `yawPositive/Negative`; static `leftArtToRigSpace`/`rightArtToRigSpace` |
 
 `HandPose.PoseDataGroup` = `{ float radius; PoseData[] poseArray; }`. `HandPose.PoseData` = `nativePry` (Vector3), per-finger base rotations `thumb1/index1/middle1/ring1/pinky1` (Quaternion), per-joint curl floats `thumb2/thumb3/index2/index3/middle2/middle3/ring2/ring3/pinky2/pinky3`, plus `leftHandle`, `invLeftHandle`, `rightHandle`, `invRightHandle`, `leftArtHandle`, `rightArtHandle` (SimpleTransform). `HandPose2.PoseData` adds `float angle` and `inv*ArtHandle`. [local: marrow-research\extended\Marrow-ExtendedSDK\SDK Extras\Assembly-CSharp\SLZ\Marrow\Data\HandPose.cs:8-90; Marrow-ExtendedSDK-MAINTAINED\Scripts\Assembly-CSharp\SLZ\Data\HandPose2.cs:8-100]
@@ -425,7 +431,7 @@ Trimmed real crate from `Allie.AllieShinano` (installed mod):
 }
 ```
 
-Notes from the real data: `mainAsset` is a bare GUID string (the avatar prefab), `PreviewMesh` is a generated mesh GUID, `customQuality`/`previewMeshQuality`/`maxLODLevel` are omitted when at defaults, and `colliderBounds` is zero on every installed avatar crate inspected (avatars are not colliders). [local: C:\Users\<USER>\AppData\LocalLow\Stress Level Zero\BONELAB\Mods\Allie.AllieShinano\Allie.AllieShinano.pallet.json]
+Notes from the real data: `mainAsset` is a bare GUID string (the avatar prefab), `PreviewMesh` is a generated mesh GUID, `customQuality`/`previewMeshQuality`/`maxLODLevel` are **never written to pallet JSON** (`Crate.Pack` writes only `mainAsset`/`tags`; `GameObjectCrate.Pack` writes only `colliderBounds`), and `colliderBounds` is zero on every installed avatar crate inspected (avatars are not colliders). [local: C:\Users\<USER>\AppData\LocalLow\Stress Level Zero\BONELAB\Mods\Allie.AllieShinano\Allie.AllieShinano.pallet.json]
 
 The containing pallet object lists crates as `{"ref":"2","type":"crate-avatar#0"}` and `Crate.GetCrateName` yields `"Avatar"`, so barcode paths look like `<PalletBarcode>.Avatar.<Title>`. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Crate.cs:74-88] [local: same pallet json]
 
@@ -455,7 +461,7 @@ GetRigManager().SwapAvatarCrate(barcode, cache: true, callback: null).Forget();
 ### 6.5 Real mod observations
 
 - Multiple sizes are shipped as **separate prefabs and crates**, documented in the description: `1.0 Scale`, `1.25 Scale`, plus a deathmatch variant "Now with LOD's!". [local: Allie.AllieShinano pallet json]
-- 146 `crate-avatar#0` objects across 88 installed mod folders (36 of them ship avatars); several mods (e.g. `CheburKot.Nekomata`) also ship `Nekomata` and `Nekomata (big size)`.
+- 154 `AvatarCrate` objects across 88 installed mod folders (41 of them ship avatars); 146 crates in 36 folders is the schema-v2 slice (83 `*.pallet.json`), while five schema-v1 `pallet.json` mods add 8. Several mods (e.g. `CheburKot.Nekomata`) also ship `Nekomata` and `Nekomata (big size)`.
 - No inspected avatar crate sets `customQuality`/`previewMeshQuality`/`maxLODLevel`, and none has non-zero `colliderBounds`.
 
 ## 7. End-to-end recipe
@@ -548,7 +554,7 @@ With `Strip Bones` enabled (the recommended import setting), Unity removes bones
 ## Gotchas
 
 - `AvatarScript.md` on the wiki is stale: it lists "Head Offset" and "Neck Radius" as required settings — those fields no longer exist (replaced by `_headTop` and `_neckEllipseX/Z`). Use the field tables in §1.
-- `AvatarCrateEditor` maps the **Hips NegZ** inspector property to `_highHipsEllipseNegZ` (`FindProperty("_highHipsEllipseNegZ")`), so editing "Hips Width on Neg Z" from the default inspector writes the high-hips value. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:177]
+- `AvatarEditor` declares and assigns `hipsEllipseNegZProp` but never draws it, so the custom inspector omits **Hips Neg Z** entirely; the default inspector binds the real `_hipsEllipseNegZ` correctly, so there is no data corruption. (`AvatarCrateEditor` has no such mapping.) [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:85,176-177]
 - `requiredBonesOrRefsMissing` is recalculated by whichever validation runs last; `RequiredBodyMeshesFilled()` and `RequiredWristBoneFieldsFilled()` can overwrite the bone result. Do not serialize assumptions about it.
 - Scene handles are disabled whenever the Animator, eye source, wrist fields, or `requiredBonesOrRefsMissing` are invalid — a "missing gizmos" report is usually a validation failure, not a rendering bug. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:625-648]
 - The Avatar inspector only exposes `bulgeBreast` and `bulgeButt`; other bulges must be edited in the default inspector (`Show the Default Inspector` toggle) or via YAML.
@@ -567,7 +573,7 @@ With `Strip Bones` enabled (the recommended import setting), Unity removes bones
 - `ilspycmd -t Il2CppSLZ.Data.AudioVarianceData` — confirmed the runtime type has only `audioClips`.
 - `ilspycmd -t Il2CppSLZ.Marrow.RigManager` — read `SwapAvatarCrate(Barcode, bool cache = false, Action<bool> callback = null)` and `_avatarCrate`.
 - `ilspycmd -t Il2CppSLZ.UI.AvatarsPanelView` — confirmed menus fields (`avatarCrates`, tag grouping, paging, preview).
-- `jq` over all 88 installed mod folders — extracted 146 `crate-avatar#0` objects; inspected `Allie.AllieShinano` (three scale variants) and `CheburKot.Nekomata` (two sizes); confirmed zero collider bounds and default-omitted quality fields.
+- `jq` over all 88 installed mod folders — extracted 154 `AvatarCrate` objects (146 in the 83 v2 pallets, 8 in five v1 pallets); inspected `Allie.AllieShinano` (three scale variants) and `CheburKot.Nekomata` (two sizes); confirmed zero collider bounds and never-serialized quality fields.
 - `python` scan of `Data/HandPose/*.asset` — counted radius groups, poses, and empty `PinchGrip`; read `HandPose.cs`/`HandPose2.cs`/`HandPoseAnimator.cs`/`HandPoseViewer.cs`/`Grip.cs`/`SubBehaviourHandPose.cs` from the Extended repos; compared `HandPose.cs.meta` GUIDs between MarrowSDKExt and the repo zip.
 - Read `wiki/Avatars.md`, `wiki/AvatarScript.md`, `wiki/BoneTags.md`, `Docs/Avatars.md`.
 - Did not run Unity, did not modify any mod or project file.

@@ -22,6 +22,9 @@ separate **verified facts** from **inference** and **unverified behavior**.
 | Looking for a compact injection file | [`ENTRYPOINT.md`](ENTRYPOINT.md) or [`marrow-kb.full.md`](marrow-kb.full.md) |
 | Building a level | [`02-warehouse-crates-pallets.md`](02-warehouse-crates-pallets.md), [`04-editor-build-backlot.md`](04-editor-build-backlot.md), [`13-level-authoring-deep.md`](13-level-authoring-deep.md) |
 | Building a custom item/spawnable | [`19-custom-spawnables-items.md`](19-custom-spawnables-items.md) |
+| Building an avatar | [`12-avatar-and-rig-authoring.md`](12-avatar-and-rig-authoring.md), [`33-avatar-modding-and-import.md`](33-avatar-modding-and-import.md) |
+| Avatar runtime/selection/save/multiplayer | [`34-avatar-runtime-and-selection.md`](34-avatar-runtime-and-selection.md) |
+| Avatar performance and case studies | [`35-avatar-performance-and-case-studies.md`](35-avatar-performance-and-case-studies.md) |
 | Building a gun | [`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) |
 | Building an NPC | [`18-npc-creation.md`](18-npc-creation.md) |
 | Building a vehicle or destructible | [`21-vehicles-physics-destruction.md`](21-vehicles-physics-destruction.md) |
@@ -58,12 +61,13 @@ separate **verified facts** from **inference** and **unverified behavior**.
 ## Verification
 
 - Every `[src: path:line]` citation is mechanically checked to resolve to a real
-  file and in-range line (1,500+ citations).
+  file and in-range line (1,800+ validated citations).
 - The code-mod recipe project was compiled against the installed BONELAB
   assemblies with `0 warnings / 0 errors`.
-- An independent audit covered docs 01–17; its verdict was **pass after fixes**
-  with no remaining Critical/Major findings. Later docs are citation-checked but
-  not part of that audit pass.
+- The KB is 44 markdown docs (~21k lines), audited in waves: docs 01–16 (17 where it
+  intersects) by the independent audit (verdict **pass after fixes**, no remaining Critical/Major
+  findings), 18–28 by separate wave-2 audits, 29–32 by a dedicated wave-3 audit,
+  and 33–35 by an avatar-wave audit.
 - Runtime claims that could not be observed in-game are marked `[INFERENCE]` or
   `[UNVERIFIED]`; no Unity Editor or in-game test was performed for most docs.
 
@@ -72,8 +76,9 @@ separate **verified facts** from **inference** and **unverified behavior**.
 ```
 *.md                     Topic docs + FAQ/glossary/entry points
 09-api-index/            Generated SDK/game API indexes and source map
-tools/                   Citation validator and bundle builder
-audit.md                 Independent audit report
+tools/                   Citation validator, bundle builder, avatar corpus scanners
+audit.md                 Independent audit report (docs 01–16)
+audit-avatar.md          Avatar-wave audit (12, 33–35)
 marrow-kb.full.md        Single-file concatenation of the docs
 ```
 

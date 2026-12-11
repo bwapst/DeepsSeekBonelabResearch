@@ -27,6 +27,9 @@ separate **verified facts** from **inference** and **unverified behavior**.
 | Looking for a compact injection file | [`ENTRYPOINT.md`](ENTRYPOINT.md) or [`marrow-kb.full.md`](marrow-kb.full.md) |
 | Building a level | [`02-warehouse-crates-pallets.md`](02-warehouse-crates-pallets.md), [`04-editor-build-backlot.md`](04-editor-build-backlot.md), [`13-level-authoring-deep.md`](13-level-authoring-deep.md) |
 | Building a custom item/spawnable | [`19-custom-spawnables-items.md`](19-custom-spawnables-items.md) |
+| Building an avatar | [`12-avatar-and-rig-authoring.md`](12-avatar-and-rig-authoring.md), [`33-avatar-modding-and-import.md`](33-avatar-modding-and-import.md) |
+| Avatar runtime/selection/save/multiplayer | [`34-avatar-runtime-and-selection.md`](34-avatar-runtime-and-selection.md) |
+| Avatar performance and case studies | [`35-avatar-performance-and-case-studies.md`](35-avatar-performance-and-case-studies.md) |
 | Building a gun | [`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) |
 | Building an NPC | [`18-npc-creation.md`](18-npc-creation.md) |
 | Building a vehicle or destructible | [`21-vehicles-physics-destruction.md`](21-vehicles-physics-destruction.md) |
@@ -63,12 +66,13 @@ separate **verified facts** from **inference** and **unverified behavior**.
 ## Verification
 
 - Every `[src: path:line]` citation is mechanically checked to resolve to a real
-  file and in-range line (1,500+ citations).
+  file and in-range line (1,800+ validated citations).
 - The code-mod recipe project was compiled against the installed BONELAB
   assemblies with `0 warnings / 0 errors`.
-- An independent audit covered docs 01–17; its verdict was **pass after fixes**
-  with no remaining Critical/Major findings. Later docs are citation-checked but
-  not part of that audit pass.
+- The KB is 44 markdown docs (~21k lines), audited in waves: docs 01–16 (17 where it
+  intersects) by the independent audit (verdict **pass after fixes**, no remaining Critical/Major
+  findings), 18–28 by separate wave-2 audits, 29–32 by a dedicated wave-3 audit,
+  and 33–35 by an avatar-wave audit.
 - Runtime claims that could not be observed in-game are marked `[INFERENCE]` or
   `[UNVERIFIED]`; no Unity Editor or in-game test was performed for most docs.
 
@@ -77,8 +81,9 @@ separate **verified facts** from **inference** and **unverified behavior**.
 ```
 *.md                     Topic docs + FAQ/glossary/entry points
 09-api-index/            Generated SDK/game API indexes and source map
-tools/                   Citation validator and bundle builder
-audit.md                 Independent audit report
+tools/                   Citation validator, bundle builder, avatar corpus scanners
+audit.md                 Independent audit report (docs 01–16)
+audit-avatar.md          Avatar-wave audit (12, 33–35)
 marrow-kb.full.md        Single-file concatenation of the docs
 ```
 
@@ -129,7 +134,9 @@ Marrow SDK 1.2.0/1.2.1, Marrow Backlot 1.2.0, community Extended Marrow SDK 1.2.
 | MelonLoader/BoneLib mod DLL | `06-code-modding-runtime.md`, `14-code-mod-recipes.md` |
 | Pallet/manifest/catalog/bundle internals | `10-file-formats-and-serialization.md` |
 | Game-side types, fields, spawn/player/weapon behavior | `11-game-runtime-internals.md` |
-| Avatar authoring | `12-avatar-and-rig-authoring.md` |
+| Avatar authoring / import / crate | `12-avatar-and-rig-authoring.md`, `33-avatar-modding-and-import.md` |
+| Avatar runtime, selection, save, multiplayer | `34-avatar-runtime-and-selection.md` |
+| Avatar performance, optimization, case studies | `35-avatar-performance-and-case-studies.md` |
 | SDK source navigation / compile boundaries | `16-sdk-source-tour.md` |
 | Real installed-mod case studies | `17-real-mod-case-studies.md` |
 | Failures and fixes | `08-pitfalls-troubleshooting.md` |
@@ -278,7 +285,9 @@ You are an agent working on BONELAB content or code. This file tells you what to
 | Zones, circuits, fixtures, impact properties | `03-runtime-systems.md`, `13-level-authoring-deep.md` | — |
 | Inspect/understand pallet, manifest, catalog, bundle files | `10-file-formats-and-serialization.md` | Guessing at JSON schemas |
 | Game-side types, fields, spawn/player/weapon behavior | `11-game-runtime-internals.md` | Treating SDK facsimiles as runtime |
-| Build an avatar | `12-avatar-and-rig-authoring.md` | — |
+| Build an avatar | `12-avatar-and-rig-authoring.md`, `33-avatar-modding-and-import.md` | Treating an NPC rig as an `AvatarCrate` |
+| Avatar runtime, selection, save, multiplayer | `34-avatar-runtime-and-selection.md` | Assuming an `AvatarManager` exists |
+| Avatar performance, optimization, case studies | `35-avatar-performance-and-case-studies.md` | Guessing budgets instead of measuring |
 | Build a gun/NPC prefab in Extended | `05b-extended-weapon-authoring.md`, `18-npc-creation.md` | — |
 | Create/spawn NPCs, encounters, ragdolls | `18-npc-creation.md` | Using the gun guide's inferred NPC section alone |
 | Build custom props/items/spawnables | `19-custom-spawnables-items.md` | — |
@@ -3307,6 +3316,8 @@ The default scene includes lighting, light/reflection probes, baked volumetric f
 
 **Verification:** avatar appears in the in-game Avatars menu and renders (not invisible/T-pose).
 
+Deep dives: `33-avatar-modding-and-import.md` (import → crate → pack), `34-avatar-runtime-and-selection.md` (runtime/selection), `35-avatar-performance-and-case-studies.md` (performance).
+
 ## 5. Pack, install, and test a pallet
 
 1. Select the pallet → Inspector → `Pack Pallet` → `Pack for PC` (or Quest).
@@ -4965,7 +4976,7 @@ Safety rules: `CallerCount(0)` means the dump saw no managed callers — dead, n
 title: Avatar and rig authoring
 applies_to: Marrow SDK 1.2.0 / 1.2.1 (identical avatar code), BONELAB 1.744.58126, Extended 1.2.1
 confidence: high (field/type facts), medium (runtime behavior inferred from IL2CPP stubs)
-last_verified: 2026-12-10
+last_verified: 2026-12-12
 ---
 
 # Avatar and Rig Authoring
@@ -4977,11 +4988,17 @@ last_verified: 2026-12-10
 - Only `wristLf`/`wristRt` bone **fields** are required by the script; every other Humanoid bone except an explicit optional list is required by the **editor validator** (and by the wiki: "All other bones are required even if they are listed as optional in Unity"). [wiki: Avatars.md]
 - Eye position is mandatory: Eye bones **or** `eyeCenterOverride`. All body measurements are **fractions of eye height**, not of mesh size.
 - Ellipse values (`_chestEllipseX`, `_waistEllipseZ`, `_hipsEllipseNegZ`, …) are ratios of eye height. They drive the scene-view body gizmos and the runtime's generated body/limb meshes.
-- `AudioVarianceData` holds only `audioClips`; the game picks a random clip per event. The SDK `Avatar` exposes 11 slots, the runtime exposes ~20 (impacts, spawn, agro, unAgro, …).
+- `AudioVarianceData` holds only `audioClips`; the game picks a random clip per event. The SDK `Avatar` exposes 10 slots, the runtime exposes 19 (the same 10 plus impacts, spawn, agro, unAgro).
 - Hand poses are `HandPose` ScriptableObjects (script GUID `c8dee6e90fb12c2b7cf1301d97ee90d8` in Extended); a `Grip` stores one `handPose`, and `HandPoseAnimator` applies it. `HandPose2` is a newer variant with per-axis pose arrays.
 - `AvatarCrate` is empty (`class AvatarCrate : SpawnableCrate`). Its serialized state is `GameObjectCrate`'s: `_mainAsset`, `_previewMesh`, `_customQuality`, `_previewMeshQuality`, `_maxLODLevel`, `_colliderBounds`.
 - Avatar scale is the prefab root's transform scale combined with eye height measured at runtime `[INFERENCE]`; real mods ship one prefab/crate per size (e.g. "1.0 Scale", "1.25 Scale").
 - Editor red dot at `position + rotation*(-1,1,0)` means: no Animator, no eye bone/override, missing required bone/ref, or missing wrist field. It is drawn only while the Avatar is selected.
+
+## Deep dives
+
+- `33-avatar-modding-and-import.md` — Blender/VRM/VRoid/FBX import, Unity/VRMK setup, materials, `AvatarCrate` packing, pack/test loop, import traps.
+- `34-avatar-runtime-and-selection.md` — `RigManager` lifecycle, selection/save APIs, gameplay props, LabFusion avatar sync, runtime recipes.
+- `35-avatar-performance-and-case-studies.md` — installed-avatar corpus metrics, PC/Quest budgets, optimization recipes, case studies, release checklist.
 
 ## 1. Type model
 
@@ -4995,7 +5012,7 @@ last_verified: 2026-12-10
 | `AvatarEditor` (custom inspector + scene handles + validation) | `Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs` | editor-only |
 | `SLZ.Marrow.Warehouse.AvatarCrate` | `Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AvatarCrate.cs` | runtime assembly |
 | `SLZ.Data.AudioVarianceData` | `Scripts/SLZ.Marrow/SLZ.Data/AudioVarianceData.cs` | runtime assembly |
-| Game `Il2CppSLZ.VRMK.Avatar` | `Il2CppSLZ.Marrow.dll` (decompiled) | game runtime, adds stats/measurements/20 audio slots |
+| Game `Il2CppSLZ.VRMK.Avatar` | `Il2CppSLZ.Marrow.dll` (decompiled) | game runtime, adds stats/measurements/19 audio slots |
 
 `Avatar` is declared `[AddComponentMenu("MarrowSDK/Avatar")]`, `[HelpURL("…/wiki/Avatars")]`, `partial` across the three files. [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:12-17]
 
@@ -5121,7 +5138,7 @@ Gotcha: several tooltips still quote an older default (`.068`) that no longer ma
 | `Constants` | 12 float consts (see 1.3) | used by `[Range]` |
 | `SoftEllipse` | struct, 4 floats + 6 consts | limb cross-sections |
 | `SoftBulge` | class, 16 floats + 2 Transforms | torso bulges |
-| `HandSchematic` | struct: `Vector3 thumb1/index1/middle1/ring1/pinky1`; `float thumb2/thumb3/index2/index3/middle2/middle3/ring2/ring3/pinky2/pinky3`; 15-arg ctor | SDK declares it but only the runtime uses it (`handSchematicLf/Rt`, `DefaultLf`, `DefaultRt`) [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:740-776] |
+| `HandSchematic` | struct: `Vector3 thumb1/index1/middle1/ring1/pinky1`; `float thumb2/thumb3/index2/index3/middle2/middle3/ring2/ring3/pinky2/pinky3`; 15-arg ctor | SDK declares it but only the runtime uses it (`handSchematicLf/Rt`; the defaults are `Avatar.HandSchematic.DefaultLf/DefaultRt`) [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:740-776] |
 | `ArtOffsets`, `PoseOffsets`, `ArtTransforms` | empty classes | placeholders; serialized as empty objects in prefabs [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:730-738] [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:778-780] |
 
 ### 1.8 Editor-only vs runtime-only members
@@ -5136,7 +5153,7 @@ Gotcha: several tooltips still quote an older default (`.068`) that no longer ma
 | `Reset()` | `Avatar.cs` | Component reset auto-fill |
 | `PrecomputeAvatar()`, `PrecomputeAvatar(float eyeHeight)` | game runtime | Builds measurement caches |
 | `RefreshBodyMeasurements()`, `RefreshBodyMeasurements(Avatar calibrationAvatar)` | game runtime | Recompute from a calibration avatar |
-| `SetPlayerInseam(float)`, `SetPlayerWingspan(float)` | game runtime | Calibration overrides |
+| `SetPlayerInseam(float inseem, float height)`, `SetPlayerWingspan(float wingspan, float height)` | game runtime | Calibration overrides |
 | `ComputeMass(float normalizeTo82 = 0.5f)`, `ComputeBaseStats()` | game runtime | Fill `_mass*`, `_strength*`, `_agility`, `_speed`, `_vitality`, `_intelligence`, `_strengthGrip` |
 | `OnWriteTransforms`, `OnRefreshBodyMeasurements` (`Action`) | game runtime | Hooks for `AvatarExtension` |
 | `GenerateTorsoMesh`, `GenerateChestMesh`, `GeneratePelvisMesh`, `GenerateSkullMesh`, `GenerateSpineMesh`, `GenerateSpineLowMesh`, `GenerateArmUpperMesh`, `GenerateArmLowerMesh`, `GenerateLegUpperMesh`, `GenerateLegLowerMesh`, `GenerateBreastMesh`, `GenerateButtMesh` | game runtime | Public mesh generators consuming the ellipse/bulge data |
@@ -5152,7 +5169,7 @@ Runtime adds, beyond the SDK fields listed above:
 - **Extra audio slots**: `torsoImpactSoft`, `torsoImpactHard`, `limbImpactSoft`, `limbImpactHard`, `headImpactSoft`, `headImpactHard`, `spawn`, `agro`, `unAgro`.
 - **Derived measurements** (dozens): `_armLength`, `_armUpperLength`, `_armLowerLength`, `_carpalLength`, `_clavicleLength`, `_legUpperLength`, `_legLowerLength`, `_footLength`, `_armPercent`, `_shoulderToPalmPercent`, `_palmOffsetLength`, `_skullHeight`, `_chestHeight`, `_pelvisHeight`, `_height`, `_eyeHeight`, `_heightPercent`, `_eyeHeightPercent`, `_c1HeightPercent`, `_t1HeightPercent`, `_sacrumHeightPercent`, `_chestToShoulderPerc`, `_cervicalRom`, `_thoracicRom`, `_lumbarRom`, `_clavicularRom`, `_skullCameraLocal`, `_eyeLfLocal`, `_eyeRtLocal`, `_jawLocal`, `_palmLfLocalPerc`, `_palmRtLocalPerc`, spine segment percentages.
 - **`surfaceData`** (runtime `SurfaceData`) alongside the serialized `surfaceDataCard`.
-- **`_handSchematicLf`/`_handSchematicRt`** protected properties (get + protected set), `DefaultLf`/`DefaultRt` statics, and static default bulges `DefaultBreastFemale`, `DefaultBreastMale`, `DefaultAbdomen`, `DefaultGroinMale`.
+- **`_handSchematicLf`/`_handSchematicRt`** protected properties (get + protected set), `Avatar.HandSchematic.DefaultLf`/`DefaultRt` statics, and static default bulges on `Avatar.SoftBulge` (`DefaultBreastFemale`, `DefaultBreastMale`, `DefaultAbdomen`, `DefaultGroinMale`).
 - **`hasUpperChest`**, `handSize`, `handSizeMult`, `tippyToeExtension`, `toeHeight`, `hipPelvisOffset`, `sternumOffset`, `palm*PosOffset`.
 
 Consequence for authoring: values typed into the SDK inspector are the *only* inputs; the game derives height, mass, strength, collision volumes and velocity limits from them. There is no way in-editor to see the derived stats beyond the gizmos. [game: Il2CppSLZ.Marrow.dll] (SDK field list as cited above)
@@ -5182,8 +5199,8 @@ Note: Middle and Little fingers are optional only for the *bone-presence* check;
 ### 2.3 Eyes, eye height, and why everything is a ratio
 
 - Eye presence check in the editor: `animator.GetBoneTransform(HumanBodyBones.LeftEye) == null && eyeCenterOverride == null` → warning HelpBox (not an error). The gizmo path treats the same condition as fatal and draws the red dot. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:542-545] [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:18-24]
-- Eye world position: `eyeCenterOverride.position` if set, else `LeftEye.position`.
-- `eyeCenterHeight = (Inverse(animator.rotation) * (eyeWorld - animator.position)).y` — i.e. **height of the eye above the Animator root, in root space**.
+- Eye point: with both eye bones, `eyeWorld` is the midpoint of `LeftEye`/`RightEye`; `eyeCenterOverride.position` supplies the height and is the eye source only when eye bones are absent. With both an override and eye bones, the gizmo projects the override onto each eye's forward axis; it is a tuning shortcut, not the actual eye point.
+- `eyeCenterHeight = (Inverse(animator.rotation) * (eyeWorld - animator.position)).y` — i.e. **height of the eye above the Animator root, in root space**; when an override is set, its position is used for this height calculation.
 - Every ellipse, `_headTop`, `_chinY`, `_crotchBottom` is multiplied by this number. `_headTop` is "Crown of head Y from EyeHeight / eyeHeight", `_crotchBottom` is "Bottom of crotch from hipCenter / eyeHeight".
 
 [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:40-50] [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:656-657]
@@ -5265,7 +5282,7 @@ That is the entire SDK type; the game runtime `Il2CppSLZ.Data.AudioVarianceData`
 
 ### 4.2 Slots
 
-SDK `Avatar` (11): `footstepsWalk`, `footstepsJog`, `highFallOntoFeet`, `smallEffort`, `bigEffort`, `smallPain`, `bigPain`, `dying`, `dead`, `recovery`. Inspector exposes 9 of them, with these labels:
+SDK `Avatar` (10): `footstepsWalk`, `footstepsJog`, `highFallOntoFeet`, `smallEffort`, `bigEffort`, `smallPain`, `bigPain`, `dying`, `dead`, `recovery`. Inspector exposes 9 of them, with these labels:
 
 | Inspector label | Field | Tooltip |
 |---|---|---|
@@ -5301,7 +5318,7 @@ Two ScriptableObject types exist:
 
 | Type | Namespace / file | Create menu | Shape |
 |---|---|---|---|
-| `HandPose` | `SLZ.Marrow.Data` — `Scripts/SLZ.Marrow/SLZ/Marrow/HandPose.cs` (MarrowSDKExt) / `SDK Extras/Assembly-CSharp/SLZ/Marrow/Data/HandPose.cs` (repo zip) | `StressLevelZero/HandPose` | `primaryAxis`, `secondaryAxis`, `wristOffset`, `swingRotationLimit`, `twistRotationLimit`, `PoseDataGroup[] poseData`, `leftOffsetRotation`, `rightOffsetRotation` |
+| `HandPose` | `SLZ.Marrow` in the MarrowSDKExt package (`Scripts/SLZ.Marrow/SLZ/Marrow/HandPose.cs`); the repo-zip copy is `SLZ.Marrow.Data` (`SDK Extras/Assembly-CSharp/SLZ/Marrow/Data/HandPose.cs`); runtime is `Il2CppSLZ.Marrow.HandPose` | `StressLevelZero/HandPose` | `primaryAxis`, `secondaryAxis`, `wristOffset`, `swingRotationLimit`, `twistRotationLimit`, `PoseDataGroup[] poseData`, `leftOffsetRotation`, `rightOffsetRotation` |
 | `HandPose2` | `SLZ.Data` — `Scripts/Assembly-CSharp/SLZ/Data/HandPose2.cs` | `StressLevelZero/HandPose2` | same plus `PoseDataGroup.neutral`, `pitchPositive/Negative`, `rollPositive/Negative`, `yawPositive/Negative`; static `leftArtToRigSpace`/`rightArtToRigSpace` |
 
 `HandPose.PoseDataGroup` = `{ float radius; PoseData[] poseArray; }`. `HandPose.PoseData` = `nativePry` (Vector3), per-finger base rotations `thumb1/index1/middle1/ring1/pinky1` (Quaternion), per-joint curl floats `thumb2/thumb3/index2/index3/middle2/middle3/ring2/ring3/pinky2/pinky3`, plus `leftHandle`, `invLeftHandle`, `rightHandle`, `invRightHandle`, `leftArtHandle`, `rightArtHandle` (SimpleTransform). `HandPose2.PoseData` adds `float angle` and `inv*ArtHandle`. [local: marrow-research\extended\Marrow-ExtendedSDK\SDK Extras\Assembly-CSharp\SLZ\Marrow\Data\HandPose.cs:8-90; Marrow-ExtendedSDK-MAINTAINED\Scripts\Assembly-CSharp\SLZ\Data\HandPose2.cs:8-100]
@@ -5388,7 +5405,7 @@ Trimmed real crate from `Allie.AllieShinano` (installed mod):
 }
 ```
 
-Notes from the real data: `mainAsset` is a bare GUID string (the avatar prefab), `PreviewMesh` is a generated mesh GUID, `customQuality`/`previewMeshQuality`/`maxLODLevel` are omitted when at defaults, and `colliderBounds` is zero on every installed avatar crate inspected (avatars are not colliders). [local: C:\Users\<USER>\AppData\LocalLow\Stress Level Zero\BONELAB\Mods\Allie.AllieShinano\Allie.AllieShinano.pallet.json]
+Notes from the real data: `mainAsset` is a bare GUID string (the avatar prefab), `PreviewMesh` is a generated mesh GUID, `customQuality`/`previewMeshQuality`/`maxLODLevel` are **never written to pallet JSON** (`Crate.Pack` writes only `mainAsset`/`tags`; `GameObjectCrate.Pack` writes only `colliderBounds`), and `colliderBounds` is zero on every installed avatar crate inspected (avatars are not colliders). [local: C:\Users\<USER>\AppData\LocalLow\Stress Level Zero\BONELAB\Mods\Allie.AllieShinano\Allie.AllieShinano.pallet.json]
 
 The containing pallet object lists crates as `{"ref":"2","type":"crate-avatar#0"}` and `Crate.GetCrateName` yields `"Avatar"`, so barcode paths look like `<PalletBarcode>.Avatar.<Title>`. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Crate.cs:74-88] [local: same pallet json]
 
@@ -5418,7 +5435,7 @@ GetRigManager().SwapAvatarCrate(barcode, cache: true, callback: null).Forget();
 ### 6.5 Real mod observations
 
 - Multiple sizes are shipped as **separate prefabs and crates**, documented in the description: `1.0 Scale`, `1.25 Scale`, plus a deathmatch variant "Now with LOD's!". [local: Allie.AllieShinano pallet json]
-- 146 `crate-avatar#0` objects across 88 installed mod folders (36 of them ship avatars); several mods (e.g. `CheburKot.Nekomata`) also ship `Nekomata` and `Nekomata (big size)`.
+- 154 `AvatarCrate` objects across 88 installed mod folders (41 of them ship avatars); 146 crates in 36 folders is the schema-v2 slice (83 `*.pallet.json`), while five schema-v1 `pallet.json` mods add 8. Several mods (e.g. `CheburKot.Nekomata`) also ship `Nekomata` and `Nekomata (big size)`.
 - No inspected avatar crate sets `customQuality`/`previewMeshQuality`/`maxLODLevel`, and none has non-zero `colliderBounds`.
 
 ## 7. End-to-end recipe
@@ -5511,7 +5528,7 @@ With `Strip Bones` enabled (the recommended import setting), Unity removes bones
 ## Gotchas
 
 - `AvatarScript.md` on the wiki is stale: it lists "Head Offset" and "Neck Radius" as required settings — those fields no longer exist (replaced by `_headTop` and `_neckEllipseX/Z`). Use the field tables in §1.
-- `AvatarCrateEditor` maps the **Hips NegZ** inspector property to `_highHipsEllipseNegZ` (`FindProperty("_highHipsEllipseNegZ")`), so editing "Hips Width on Neg Z" from the default inspector writes the high-hips value. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:177]
+- `AvatarEditor` declares and assigns `hipsEllipseNegZProp` but never draws it, so the custom inspector omits **Hips Neg Z** entirely; the default inspector binds the real `_hipsEllipseNegZ` correctly, so there is no data corruption. (`AvatarCrateEditor` has no such mapping.) [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:85,176-177]
 - `requiredBonesOrRefsMissing` is recalculated by whichever validation runs last; `RequiredBodyMeshesFilled()` and `RequiredWristBoneFieldsFilled()` can overwrite the bone result. Do not serialize assumptions about it.
 - Scene handles are disabled whenever the Animator, eye source, wrist fields, or `requiredBonesOrRefsMissing` are invalid — a "missing gizmos" report is usually a validation failure, not a rendering bug. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:625-648]
 - The Avatar inspector only exposes `bulgeBreast` and `bulgeButt`; other bulges must be edited in the default inspector (`Show the Default Inspector` toggle) or via YAML.
@@ -5530,7 +5547,7 @@ With `Strip Bones` enabled (the recommended import setting), Unity removes bones
 - `ilspycmd -t Il2CppSLZ.Data.AudioVarianceData` — confirmed the runtime type has only `audioClips`.
 - `ilspycmd -t Il2CppSLZ.Marrow.RigManager` — read `SwapAvatarCrate(Barcode, bool cache = false, Action<bool> callback = null)` and `_avatarCrate`.
 - `ilspycmd -t Il2CppSLZ.UI.AvatarsPanelView` — confirmed menus fields (`avatarCrates`, tag grouping, paging, preview).
-- `jq` over all 88 installed mod folders — extracted 146 `crate-avatar#0` objects; inspected `Allie.AllieShinano` (three scale variants) and `CheburKot.Nekomata` (two sizes); confirmed zero collider bounds and default-omitted quality fields.
+- `jq` over all 88 installed mod folders — extracted 154 `AvatarCrate` objects (146 in the 83 v2 pallets, 8 in five v1 pallets); inspected `Allie.AllieShinano` (three scale variants) and `CheburKot.Nekomata` (two sizes); confirmed zero collider bounds and never-serialized quality fields.
 - `python` scan of `Data/HandPose/*.asset` — counted radius groups, poses, and empty `PinchGrip`; read `HandPose.cs`/`HandPose2.cs`/`HandPoseAnimator.cs`/`HandPoseViewer.cs`/`Grip.cs`/`SubBehaviourHandPose.cs` from the Extended repos; compared `HandPose.cs.meta` GUIDs between MarrowSDKExt and the repo zip.
 - Read `wiki/Avatars.md`, `wiki/AvatarScript.md`, `wiki/BoneTags.md`, `Docs/Avatars.md`.
 - Did not run Unity, did not modify any mod or project file.
@@ -8084,7 +8101,7 @@ Only attempt this after Route A works and you have inspected a vanilla NPC. Manu
 
 ### 6.2 Source character
 
-Use a Marrow Avatar prefab (humanoid rig, body/head/hair meshes, wrists/eyes). The avatar does not need to be packed yet, but its bone names/axes must be stable. The visuals and the physics bodies are separate hierarchies; do not put colliders on the visible skinned mesh.
+Use a Marrow Avatar prefab (humanoid rig, body/head/hair meshes, wrists/eyes). The avatar does not need to be packed yet, but its bone names/axes must be stable. The visuals and the physics bodies are separate hierarchies; do not put colliders on the visible skinned mesh. Avatar authoring/runtime deep dives: `33-avatar-modding-and-import.md`, `34-avatar-runtime-and-selection.md`, `35-avatar-performance-and-case-studies.md`.
 
 ### 6.3 Build the physics rig
 
@@ -12379,6 +12396,8 @@ PropSender.SendPropCreation(marrowEntity, entity =>
 
 `PropSender.SendPropCreation` queues an entity, requests an ID from the host, then broadcasts `NetworkPropCreate` keyed by `MarrowEntity` hash. It only works on entities that passed `MarrowEntityPatches.Awake` (not pooled, not under an `Avatar`, not under `AntiHasher`). [game: LabFusion.dll 1.14.3 › LabFusion.Senders.PropSender; LabFusion.Marrow.Patching.MarrowEntityPatches]
 
+Player-avatar sync (`PlayerRepAvatarData` → `RigAvatarSetter`, calibration fallback) is covered in `34-avatar-runtime-and-selection.md` §8.
+
 ### 7.4 Custom extenders (advanced, high risk)
 
 `EntityComponentManager.RegisterComponent<T>()` is public and `EntityComponentExtender<TComponent>` is public abstract (`OnRegister/OnUnregister`). In principle a module can add a custom component synchronizer: register the extender type in `OnModuleRegistered`, then it is auto-applied to every entity created afterwards. This is **not** a documented API and depends on identical registration order on every peer, because `ComponentPathData.ComponentIndex` is the extender's index within the entity. Prefer plain module messages plus `NetworkEntityReference` unless you need per-object pose/state density. `[INFERENCE from EntityComponentManager/EntityComponentExtender implementations]`
@@ -14557,7 +14576,9 @@ The full settings recipe is §6.2.
 
 `PopUpMenuView` fields: `radialPageView`, `itemSlotsPanelView`, `preferencesPanelView`, `spawnablesPanelView`, `levelsPanelView`, `avatarsPanelView`, static `instance`, `bool isActive`; methods `Activate(Transform head, Transform root, UIControllerInput, BaseController)`, `Deactivate()`, `Trigger(bool isDown, bool isSecondaryDown = true, UIControllerInput = null)`, `BypassToPreferences()`, `Add/RemovePreferencesMenu`, `Add/RemoveSpawnMenu`, `Add/RemoveScenesMenu`, `Add/RemoveAvatarsMenu`, `Add/RemoveDevMenu(Action spawnDelegate)`. `[game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.PopUpMenuView]`
 
-`UIRig.Instance` exposes `popUpMenu` and `uiHud`; BoneLib's `Player.UIRig` is the same component. `[game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.UIRig; local: Mods\BoneLib.dll › BoneLib.Player]`
+`UIRig.Instance` exposes `popUpMenu` and `uiHud`; BoneLib's `Player.UIRig` is the same component. [game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.UIRig; local: Mods\BoneLib.dll › BoneLib.Player]
+
+The avatar panel built on this plumbing, its selection/save flow, and the runtime swap API are documented in `34-avatar-runtime-and-selection.md`.
 
 ### 3.2 Injecting a custom page (advanced)
 
@@ -16192,6 +16213,1999 @@ public class MotorLoop : MonoBehaviour
 - Whether `ZoneMusic.clipMain` or `track` wins when both are assigned (same for `ZoneAmbience.clipMain`/`ambientTrack`) — native body unreadable.
 - Whether `SoundFx.IsBundledDataCard()` returns `false` in the shipped build (the dummy says `false`, `MonoDisc` says `true`).
 - The exact meaning/trigger of the `clipHalfMo` pairs (slow-motion variant inferred from the name).
+
+
+<!-- ===== 33-avatar-modding-and-import.md ===== -->
+
+---
+title: Avatar modding and import pipeline
+applies_to: Marrow SDK 1.2.0 / 1.2.1, BONELAB 1.744.58126, Extended 1.2.1, Unity 2021.3.16f1
+confidence: high (SDK/editor behavior, measured installed avatars), medium (runtime scale/stat effects, native behavior)
+last_verified: 2026-12-11
+---
+
+# Avatar Modding and Import Pipeline
+
+## TL;DR
+
+- A shippable player avatar is a **prefab** with a humanoid `Animator` + `SLZ.VRMK.Avatar`, wrapped in an **`AvatarCrate`** (`crate-avatar#0`). The mesh/rig/import work is 90% of the job; the crate is a thin wrapper. [12-avatar-and-rig-authoring.md]
+- Reuse or scale an avatar only when you own the source and the rig already passes the humanoid/bone-axis checks. Otherwise author a new prefab from the FBX; do not patch a broken rig in Unity.
+- **Player avatar** = `AvatarCrate`, hot-swapped by `RigManager`, saved in `player_settings.current_avatar`. **NPC avatar** = `SpawnableCrate` + native NPC/PuppetMaster hierarchy; it is not selected from the avatar menu and is not an `AvatarCrate`. [18-npc-creation.md]
+- The official import path is Unity **2021.3.16f1** + **3D (Built-in Render Pipeline) Core** template + Marrow SDK/Backlot; content materials must still be **URP/Lit** because the SDK installs SLZ's URP fork. [wiki: ProjectSetup.md] [wiki: Avatars.md]
+- FBX import is rigid: **T-pose**, uniform scale, `Apply Scaling = FBX All`, no leaf bones; Rig tab **Humanoid / Create From This Model / Standard 4 Bones / Strip Bones**. A-pose and inconsistent hand axes are the two classic “meat grinder” causes. [wiki: Avatars.md]
+- Eye source is mandatory in practice: Left/Right eye bones **or** an `eyeCenterOverride` transform. Eye height is measured in world/root space, so it sets scale-derived body measurements, not just the camera point. [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:40-50]
+- The editor red dot is a validation failure, not a render bug. Exact HelpBox text names the cause: no Animator, missing eyes, missing required bones, missing wrist fields, or empty `bodyMeshes`. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:530-614]
+- **Preview lies about materials and scale.** The crate preview is a generated, combined mesh rendered with `MarrowSDK.VoidMaterial`; it has no textures/shaders and the root scale cancels out of the bake. Judge only in game. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CratePreview.cs:259-265] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:26-39]
+- `AvatarCrate` has no avatar-specific fields; `mainAsset` is the prefab GUID, packed assets contain one `PreviewMesh`, and `colliderBounds` is zero on essentially all shipped avatars because avatars carry no colliders. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AvatarCrate.cs:7-9] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:21-75]
+- If the avatar looks right in Unity but invisible/pink in game, suspect a non-URP shader before anything else. If peers see a different avatar, suspect a missing barcode/mod and LabFusion's calibration fallback. [wiki: Avatars.md] [game: LabFusion.dll › LabFusion.Entities.RigAvatarSetter]
+
+## 1. Decision matrix
+
+### 1.1 Reuse/scale an existing avatar vs author a new one
+
+| Situation | Recommended route | Why / evidence |
+|---|---|---|
+| You already ship a working avatar and want a second size | **Duplicate the prefab, change root scale uniformly, create a second crate** | Real mods do exactly this: Allie ships 1.0/1.25 non-DM variants with the same 1-SMR/114-Transform shape; Nekomata’s two sizes both have 3 SMRs/221 Transforms. Root scale is serialized in the prefab and replicated by LabFusion. [local: `<MODS>/Allie.AllieShinano/*_avatars_assets_avatar`] [local: `<MODS>/CheburKot.Nekomata/*_avatars_assets_avatar`] [game: LabFusion.dll › LabFusion.Data.SerializedAvatarStats] |
+| You own the model and only need a different texture/material variant | Duplicate the prefab + crate; keep one skeleton and rig | No rig re-validation; only material/texture work. |
+| Source is a VRChat/VRoid/SFM model with a non-Mecanim rig, extra helper bones, or A-pose | **Author a new prefab** from a cleaned FBX | Re-rigging in Unity is not supported by the importer; bone axes must be fixed in Blender. [wiki: Avatars.md] |
+| Source has a broken hand rig (“rats-nest” between wrist and fingers) | Re-rig hand or whole model, then new prefab | The wiki explicitly calls this out; hand poses assume human-ish proportions. [wiki: Avatars.md] |
+| You do not own redistribution rights to the mesh/textures | **Do not pack it** | No technical fix; installed mods are read-only and third-party assets are not copied by this KB. |
+| You only need a static NPC/character prop | New **SpawnableCrate**, not an AvatarCrate | NPCs are spawned content, not player avatars. [18-npc-creation.md] |
+| You need per-frame secondary motion, custom stats, or a menu to switch avatars | Content + **code mod** | Blend shapes/spring bones are not driven by the avatar system; `RigManager`/BoneMenu/LabFusion are runtime APIs. [14-code-mod-recipes.md] [25-labfusion-multiplayer.md] |
+
+Measured corpus: the first bundle of each of 41 installed avatar directories contained 1–28 `SkinnedMeshRenderer`s and 49–1517 `Transform`s; root scales ranged from `0.0855` to `1.5`. The wide scale range is a warning: some are intentional size variants, some are unit fixes. [local: `<MODS>/*_avatars_assets_avatar`, UnityPy scan, 2026-12-11]
+
+### 1.2 Player avatar vs NPC avatar
+
+| Dimension | Player avatar | NPC avatar |
+|---|---|---|
+| Warehouse type | `AvatarCrate : SpawnableCrate` (`crate-avatar#0`) | `SpawnableCrate` (`crate-spawnable#0`) or native NPC crate |
+| Required component | `SLZ.VRMK.Avatar` + humanoid `Animator` | Unity `Animator` + humanoid `Avatar`; native NPC/`PuppetMaster`/behaviour components |
+| Selection | In-game **Avatars** panel / `RigManager.SwapAvatarCrate` | Spawn menu/gun, encounter, level script |
+| Persistence | `player_settings.current_avatar` / `fallback_avatar` barcodes [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/SaveData/PlayerSettings.cs:360-390] | Level/spawn state, not the avatar slot |
+| Scale | Prefab root scale + eye height; LabFusion replicates `localScale` | NPC prefab scale; physics bodies are separate |
+| Reuses a player Avatar prefab? | N/A | Often yes as the visual source (NPC toolkit/manual Extended), but generated NPC content is not an AvatarCrate. [18-npc-creation.md] |
+| `SLZ.VRMK.NpcAvatar` | Not used | **Extended-only authoring dummy** in original/PATCH-2 forks; absent from the game class list and from MAINTAINED. Do not depend on it. |
+
+The shipped **Null Body** NPC bundle contains 263 GameObjects, 149 MonoBehaviours, 2 Animators, 1 Unity `Avatar` asset, 4 SkinnedMeshRenderers, 17 Rigidbodies and 17 ConfigurableJoints; a typetree scan found **no serialized `SLZ.VRMK.Avatar` component** (no `bodyMeshes`/`wristLf` fields). NPC visuals and the player Avatar component are different contracts. [local: `<BONELAB_INSTALL>/.../bonelabcontent_spawnables_assets_spawnable/nullbody.bundle`] [18-npc-creation.md] §2
+
+`SLZ.VRMK.NpcAvatar` (Extended original/PATCH-2) serializes `_avatar`, 18 `Rigidbody` fields, 18 main `ConfigurableJoint` fields plus 3 support joints, mesh/capsule/box colliders and cylinder grips, with methods `SetAvatar`, `ApplyRotationOffsetsToRig`, `SetJoints`, `SetColliders`, `SetMass`, `SetStrength`, `CloneHierarchyAndRebind`. It is useful as a map of what an NPC physics rig needs, not as a runtime component you can assume. [src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/SLZ/VRMK/NpcAvatar.cs:6-203]
+
+### 1.3 PC vs Quest
+
+| Constraint | PC | Quest | What to do at import time |
+|---|---|---|---|
+| Build target | `StandaloneWindows64` | `Android` | Pack separately; bundles are platform-specific. |
+| Graphics API | DX11 | Vulkan | Do not use a shader with no Vulkan path. |
+| Texture compression | BC/DXT default | **ASTC** | Set Android platform override to ASTC; the SDK validation expects format id 3. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/MarrowGenericValidationRules.cs:79-84] |
+| Normal maps | default | **XYZ** | Set Android normal-map encoding to XYZ. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/MarrowGenericValidationRules.cs:51-56] |
+| Scripting | IL2CPP | IL2CPP | Validation checks the selected build target group. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/MarrowGenericValidationRules.cs:66-71] |
+| Texture memory | looser | tight | Lower max size / use ASTC 6×6 or 8×8 for non-hero textures; measured budgets are in [35-avatar-performance-and-case-studies.md]. [23-quest-build-performance.md] |
+| Install path | `%LocalLow%\Stress Level Zero\BONELAB\Mods` | `Android/data/com.StressLevelZero.BONELAB/files/Mods` | Copy the built pallet folder whole. [wiki: Avatars.md] |
+
+A Windows pallet is not a Quest pallet. The pallet inspector has separate **Pack for PC** and **Pack for Quest** buttons; each runs a different Addressables build. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/PalletEditor.cs:316-324]
+
+### 1.4 When a code mod is needed
+
+| Need | Content-only? | Why |
+|---|---|---|
+| Static avatar appearance, rig, materials, sounds | Yes | `AvatarCrate` + prefab is enough. |
+| Avatar selection from the built-in menu | Yes | `AvatarsPanelView` lists avatar crates; tags group them. [game: Assembly-CSharp.dll › Il2CppSLZ.UI.AvatarsPanelView] |
+| Changing strength/speed/mass beyond body measurements | No | Runtime computes stats from the Avatar; a code mod must alter them or the measurement inputs. |
+| Driving blend shapes/visemes/face tracking | No | No avatar-system blendshape driver was found; your code/Animator must drive them. [12-avatar-and-rig-authoring.md] |
+| VRM spring bones / PhysBone-style hair or tails | No | VRM spring bones and VRChat PhysBones are not BONELAB components; replace with rigidbody chains, joints, or code. [web: https://creators.vrchat.com/avatars/avatar-dynamics/physbones] |
+| Custom avatar menu / hotkey / avatar gun | No | Use BoneMenu/BoneLib and `RigManager.SwapAvatarCrate`. [14-code-mod-recipes.md] |
+| Multiplayer custom avatar data or ownership | No | LabFusion syncs barcode + `SerializedAvatarStats`; custom fields need a sync extender. [25-labfusion-multiplayer.md] |
+
+## 2. Source asset preparation
+
+### 2.1 What each source format gives you
+
+| Source | What arrives | What must be rebuilt |
+|---|---|---|
+| **FBX** (Blender/Maya/Max) | Mesh, skeleton, skin weights, blend shapes, materials/textures if embedded | Humanoid mapping, material conversion, prefab/crate |
+| **VRM / VRoid** | glTF 2.0 humanoid, MToon materials, expressions, look-at, spring bones | A Unity Humanoid `Avatar` mapping suitable for Mecanim; URP/Lit materials; spring-bone replacement; remove VRM components/scripts |
+| **VRChat avatar project** | Unity humanoid prefab, VRChat SDK components, PhysBones, FX Animator, expressions menu, custom toon shaders | Strip SDK components/controllers, convert shaders, rebuild secondary motion/toggles, remove visemes |
+| **SFM / Source-engine model** | Often `.mdl`/`.smd`/`.dmx` with Valve biped, non-Mecanim axes, VMT/VTF materials, props `[INFERENCE]` from the wiki’s SFM note and Source-engine conventions | Full re-rig/retarget to a Unity humanoid in Blender; texture conversion; remove weapon/attachment bones |
+| **MMD/CM3D2** | Often huge bone counts, IK bones, physics bones, toon materials `[INFERENCE]` from measured CM3D2-derived avatars | Strip non-deforming bones, re-rig hands/eyes, convert materials |
+
+VRM is an extension of glTF 2.0 with humanoid, expression, look-at, spring-bone and MToon sections; UniVRM is the reference Unity implementation. [web: https://vrm.dev/en/vrm1/] [web: https://github.com/vrm-c/UniVRM]
+
+**UniVRM version trap:** the current UniVRM README states latest releases require Unity **2022.3 LTS or later**; for Unity 2021.3 use an older release from its compatibility table. Do not install the latest UniVRM into the 2021.3.16f1 authoring project and expect it to resolve. [web: https://github.com/vrm-c/UniVRM]
+
+### 2.2 Units and scale
+
+- Unity is metric: 1 unit = 1 m. Compare the imported model against a 1 m cube, not against the scene camera.
+- Do the scaling in Blender/Maya and apply object transforms before export. The wiki asks for the avatar and all sub-objects at `(1,1,1)` in Unity, with only **small** root-scale changes tolerated. [wiki: Avatars.md]
+- Blender FBX export: `Apply Scaling = FBX All`, `Add Leaf Bones` **off**. [wiki: Avatars.md]
+- Unity Model tab: **Convert Units** on initially. If the model is the wrong size, toggle Convert Units and compare again; the wiki treats this as the unit fix, not root scale. [wiki: Avatars.md]
+- Real mods still use large root scales (`0.0855`, `1.15`, `1.25`, `1.5`) as a size/unit patch. It works visually and LabFusion replicates `localScale`, but it is a deliberate prefab choice, not a substitute for a clean export. Keep it **uniform and positive**; non-uniform or negative scale is not supported by the rig/measurement code. `[INFERENCE]` from the world-space eye-height calculation and the corpus.
+
+### 2.3 T-pose and bone axes
+
+The model must be in **T-pose**. A-pose models “will likely encounter problems”; limbs more than ~45° from a proper T-pose can appear sideways in game. [wiki: Avatars.md]
+
+Hand/finger local axes must match the arm axes:
+
+- If the arm’s `+Z` points down the arm, fingers’ `+Z` must also point down.
+- If the arm’s `+Y` runs shoulder→fingertip, fingers’ `+Y` must point to the tips.
+- The thumb is allowed to be flexed/rotated away, but its overall orientation must still follow the hand.
+- Inconsistent axes are the documented cause of “meat grinder” fingers that look fine in Blender/Unity but explode in game. [wiki: Avatars.md]
+
+Fix axes in Blender before export; Unity’s Humanoid importer does not repair local bone orientations. Use **Pose Mode → Object Data Properties → Axes / Octahedral** to inspect. [wiki: Avatars.md]
+
+### 2.4 Armature hierarchy, root motion, and prefab layout
+
+- Unity Humanoid’s root bone is **Hips**, not the Armature object. The Armature can be a child of the prefab root; `Animator.GetBoneTransform(...)` resolves the mapped transforms. [web: https://docs.unity3d.com/2021.3/Documentation/Manual/ConfiguringtheAvatar.html]
+- Measured player-avatar layout: prefab root carries `Animator` + `SLZ.VRMK.Avatar`; an `Armature` child holds the skeleton; SkinnedMeshRenderers are usually siblings under the root (`Body`, `Face`, `Hair`, clothing), not children of the Armature. In 39/41 sampled first bundles the Avatar and Animator were on the same GameObject; 2 used a wrapper with the Avatar on a child. [local: `<MODS>/*_avatars_assets_avatar`, UnityPy scan]
+- Keep one `Animator` on the avatar prefab. The sampled avatars have no AnimatorController in 35/41 cases; the 6 exceptions carry mostly VRChat FX-layer controllers (`FXbunny`, `FxKylTracksuit`, `Yawl_FXLayer`, plus `Cyber Fixed1`/`Body`). BONELAB does not need those controllers; remove them unless you intentionally ported an FX layer and verified it. `[INFERENCE]` from the null-controller majority and the absence of gameplay use.
+- `m_ApplyRootMotion` is `true` on most shipped avatars even with a null controller; with no controller/clips it is inert. Do not author locomotion clips expecting BONELAB to play them. `[INFERENCE]`
+- Do not add a `Rigidbody`/`CharacterController` to the avatar root. The player rig supplies physics; avatar prefabs are visual/measurement content.
+
+### 2.5 Bones, extra bones, twist bones, naming
+
+- Humanoid mapping needs the standard set. The editor validator’s optional set is: `LeftEye`, `RightEye`, `Jaw`, `UpperChest`, and the **Middle** and **Little** finger chains on both hands. Everything else in `HumanBodyBones` is required, including Thumb, Index and Ring chains. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:547-600]
+- Middle/Little being “optional” only means the editor will not block you; hand poses still address `middle*`/`pinky*`, so a rig without them has static middle/little fingers. `[INFERENCE]` from the hand-pose field names; see [12-avatar-and-rig-authoring.md].
+- Extra non-humanoid bones are allowed. They ride the hierarchy and are not validated.
+- **Strip Bones** should stay enabled “except in rare cases”; it removes bones no skinned renderer uses. Disable it only when you need a weightless helper bone that must survive. [wiki: Avatars.md]
+- Optional Marrow bones improve deformation: `neck2`, `scapulaLf/Rt`, `carpalLf/Rt`, `twistUpperArmLf/Rt`, `twistForearmLf/Rt`, `twistUpperThighLf/Rt`. They are optional fields on `Avatar`, not Humanoid requirements. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:375-401]
+- Naming does not matter once mapped manually, but auto-mapping is name-based. Keep unique, conventional names (`Hips`, `Spine`, `Chest`, `Neck`, `Head`, `LeftUpperArm`, …). Duplicate names or a second Armature confuse auto-map and `GetBoneTransform`. `[INFERENCE]` from Unity Humanoid behavior.
+
+### 2.6 Humanoid mapping
+
+Model importer → **Rig**:
+
+- Animation Type: **Humanoid**
+- Avatar Definition: **Create From This Model**
+- Skin Weights: **Standard 4 Bones**
+- Strip Bones: **on**
+- If auto-map fails, **Configure** and map manually. [wiki: Avatars.md]
+
+After mapping, inspect the Avatar’s **Muscle & Settings** only if the model twists at runtime. A valid mapping is necessary but not sufficient: T-pose/axes still have to be right.
+
+### 2.7 Eyes: bones vs `eyeCenterOverride`
+
+- Preferred: map `LeftEye`/`RightEye` in Humanoid. They supply the eye center and eye height.
+- If the model has no eye bones: add an empty child at the prefab root named e.g. `EyeCenterOverride`, position it between the eyes near the **face surface**, and assign it to `eyeCenterOverride`. [wiki: Avatars.md]
+- The editor treats “no LeftEye and no override” as a **warning** in the inspector but a **fatal red dot** in the Scene gizmo; scene handles are disabled. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:542-545] [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:18-24]
+- `eyeOffset` (range `0…0.16`, default `.02`) pushes the runtime eye point forward by `eyeOffset * eyeCenterHeight`. Increase it until the green dot is just outside the face; too small = seeing the inside of the head. [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:30-31] [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:52-56]
+- Eye height is `(Inverse(animator.rotation) * (eyeWorld - animator.position)).y`, i.e. world-space height in the Animator’s rotated frame. Root scale therefore changes measured eye height and every ellipse/landmark that is expressed as a fraction of it. [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:40-50]
+
+### 2.8 Mesh split, blend shapes, clothing, LODs, colliders
+
+**Mesh split.** `Avatar` has three arrays: `bodyMeshes` (required), `headMeshes` (optional), `hairMeshes` (optional). They exist so the game can treat head/hair differently. [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:25-29]
+
+Measured example: 14 SkinnedMeshRenderers split as 11 body + 1 head + 2 hair. `Reset()` auto-fills `bodyMeshes` with every child SMR whose name does **not** contain `head` (case-insensitive), so a mesh named `Face` lands in `bodyMeshes`; assign it to `headMeshes` manually if that is your intent. [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:845-857] [local: `<MODS>/Anime.Generic/.../001.bundle`]
+
+**Blend shapes.** Enable `Blend Shapes` and `Legacy Blend Shape Normals` on import. The avatar system does not reference or drive named blend shapes; they are preserved on the mesh but only move if your Animator/code drives them. VRChat visemes/expressions/face tracking will not work out of the box. [wiki: Avatars.md] [12-avatar-and-rig-authoring.md] [web: https://creators.vrchat.com/avatars/face-tracking/]
+
+**Clothing / rigid attachments.**
+
+- Skinned clothing on the same skeleton is best: it deforms with the body and is just another SMR.
+- Rigid clothing parented to a bone moves but does not deform. Keep it out of `bodyMeshes` if it has no SkinnedMeshRenderer.
+- Do not add colliders/Rigidbodies to a player avatar. The crate’s generated bounds only collect non-trigger child colliders; with none, `colliderBounds` serializes as zero, which is normal for avatars. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:97-121]
+- Transparent hair/clothing needs a URP/Lit transparent or alpha-clip setup; LitMAS Standard is opaque-only. [24-shaders-materials-urp.md]
+
+**LODs.** Standard Unity `LODGroup` works. The crate preview strips to `MaxLODLevel` (`0…5`, default `0`), i.e. it renders LOD0 unless you raise it. In-game LOD behavior is whatever the prefab’s LODGroup says; `MaxLODLevel` is a preview-only field. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:47-58] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:39]
+
+Only 3 of 41 sampled first bundles contained an `LODGroup`; LODs are optional, not a validation requirement. [local: `<MODS>/*_avatars_assets_avatar`, UnityPy scan]
+
+## 3. Unity project and import
+
+### 3.1 Project prerequisites
+
+- Unity **2021.3.16f1**, **3D (Built-in Render Pipeline) Core** template. Do not create a URP template project; the SDK installs its own SLZ URP fork and the wiki warns that the Universal SRP causes errors. [wiki: ProjectSetup.md]
+- SLZ scoped registry `https://registry.stresslevelzero.com`; scopes `com.stresslevelzero`, `com.unity.render-pipelines`, `com.unity.shadergraph`; install **Marrow SDK** and **Marrow Backlot** from My Registries. [wiki: ProjectSetup.md]
+- Android Build Support + SDK/NDK/OpenJDK and Windows Build Support (IL2CPP) are needed for dual-platform packing. [wiki: ProjectSetup.md]
+- Open the Asset Warehouse from `Stress Level Zero → Void Tools → Asset Warehouse (<version>)`; create/select a Pallet. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/AssetWarehouseWindow.cs:765]
+
+### 3.2 FBX importer settings
+
+Put each avatar FBX in its own folder: the materials step extracts textures/materials beside it. [wiki: Avatars.md]
+
+**Model tab**
+
+- Scale Factor: leave alone unless you have a specific, understood need.
+- Enable: `Convert Units`, `Blend Shapes`, `Weld Vertices`, `Legacy Blend Shape Normals`.
+- Disable: visibility, cameras, lights, animation, preserve hierarchy, and the rest.
+- If the size is wrong, toggle `Convert Units` and compare to a 1 m cube. [wiki: Avatars.md]
+
+**Animation tab**
+
+The wiki shows the intended tab as an image. For an avatar, clips are not used by BONELAB; the practical requirement is that you do not rely on imported animation. If the importer brings a clip, it is harmless but useless. `[INFERENCE]` from the runtime driving bones directly and the absence of a controller on most avatars.
+
+**Rig tab**
+
+- Animation Type: **Humanoid**
+- Avatar Definition: **Create From This Model**
+- Skin Weights: **Standard 4 Bones**
+- Strip Bones: **on**
+- Auto-map or **Configure** manually. [wiki: Avatars.md]
+
+**Materials tab**
+
+1. If materials are embedded and invisible, temporarily choose **Use External Materials (Legacy)** to extract textures/materials. [wiki: Avatars.md]
+2. If Unity prompts to fix the normal map, click **Fix Now**.
+3. Set **Material Creation Mode = None**.
+4. Reassign your own URP/Lit materials to each renderer.
+5. Delete unused textures/materials.
+6. Remove leftover scripts from VRChat/VRoid/SFM imports. [wiki: Avatars.md]
+
+### 3.3 Prefab layout
+
+1. Drag the FBX into the scene, reset the root Transform to `(0,0,0)`.
+2. Drag it back to the Project window and choose **Prefab Variant**.
+3. Open the prefab and edit **the prefab**, not the scene instance. If you edit the instance, **Apply Overrides** before packing; the crate references the Project asset, not the scene object. [wiki: Avatars.md]
+4. Root should carry `Animator` + `SLZ.VRMK.Avatar`; child `Armature` holds bones; SMRs are children/siblings as imported.
+5. Remove any `AnimatorController` inherited from VRChat unless intentionally ported; remove `VRCAvatarDescriptor`, `PipelineManager`, `VRCPhysBone`/`VRCPhysBoneCollider`, `VRCContactSender`/`VRCContactReceiver`, VRC constraints and expression assets.
+6. Do not flatten the Armature or reparent SMRs away from the root; `Animator.GetBoneTransform` and the SMR root bone references must stay valid. `[INFERENCE]` from Unity skinning semantics.
+
+### 3.4 Avatar component
+
+Add `Avatar` (`AddComponentMenu "MarrowSDK/Avatar"`) to the prefab root. Minimum setup:
+
+| Field | Set to |
+|---|---|
+| `animator` | The model’s humanoid `Animator` |
+| `bodyMeshes` | Every SMR that is not head/hair; at least one non-null element |
+| `headMeshes` | Separate face/head SMRs, if any |
+| `hairMeshes` | Hair SMRs, if any |
+| `eyeCenterOverride` | Empty transform at the face **only if** no eye bones |
+| `eyeOffset` | Start `.02`, raise until the green eye dot clears the face |
+| `wristLf` / `wristRt` | Wrist or Hand bones |
+| Optional fields | `neck2`, scapulae, carpals, twist bones |
+| Sounds / `surfaceDataCard` | Optional but part of a complete avatar |
+
+The full field/range/default tables are in [12-avatar-and-rig-authoring.md] §1; do not re-type them here.
+
+`Reset()` auto-fills `animator`, wrists from Hand bones, and `bodyMeshes` from child SMRs excluding names containing `head`. Treat that as a convenience, then correct the arrays manually. [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:835-857]
+
+### 3.5 Materials and shaders
+
+The only safe default for new avatar content is **`Universal Render Pipeline/Lit (PBR Workflow)`**. It is documented for avatars and works on PC/Quest. [wiki: Avatars.md]
+
+| Need | Shader | Notes |
+|---|---|---|
+| Generic avatar/skin/clothing | `Universal Render Pipeline/Lit (PBR Workflow)` | Base map, normal, metallic/smoothness, emission, alpha clip/transparent |
+| Hit/deform effects on a skinned character | `SLZ/LitMAS/LitMAS Posespace` | Adds `_HitRamp`, `_HitColor`, `_NumberOfHits`; the shader file has no `only_renderers`/`exclude_renderers` restriction, but test the platform build. [local: URP/Shaders/LitMAS/LitMAS_Posespace.shader:1-18,55] |
+| Toon/anime look from VRM | Usually rebuild as URP/Lit, or use a shipped SLZ toon shader intentionally | MToon is a VRM/Built-in shader, not a URP shader; its shade texture has no URP/Lit equivalent. [web: https://vrm.dev/en/univrm/shaders/] |
+| Hide a mesh/slot | `Hidden/Nothin` | Used on hidden avatar slots. [24-shaders-materials-urp.md] |
+
+Why avatars go invisible: a non-URP/custom shader can still render a preview above the Body Mall, then be invisible or fail to activate in game. Set every material to URP/Lit and rebuild. [wiki: Avatars.md]
+
+**VRM/VRoid conversion.** MToon is one of VRM’s supported Unity shaders; its look is not physically based. For BONELAB, remap `_MainTex` → `_BaseMap`, normal → `_BumpMap`, emission → `_EmissionMap`, and rebuild transparency/cutout. The toon shade ramp is lost unless you bake it into the base texture or accept a different look. `[INFERENCE]` from MToon/URP semantics and the wiki’s URP requirement.
+
+**VRChat conversion.** VRChat shaders (Poiyomi, lilToon, Mochie, etc.) are typically Built-in/custom and generally do not compile as URP/Lit. `[INFERENCE]` from the shaders commonly used by VRChat avatars and the wiki’s URP warning. Convert each material to URP/Lit or a deliberately chosen SLZ shader; delete unused shader keywords and materials. [wiki: Avatars.md] [24-shaders-materials-urp.md]
+
+### 3.6 Texture import and compression
+
+| Slot | Texture Type | sRGB | Notes |
+|---|---|---|---|
+| Base/albedo | Default | **on** | Alpha only if using transparency |
+| Normal | **Normal map** | **off** | Click **Fix Now** if Unity prompts |
+| Metallic/smoothness (MAS) | Default | **off** | R metallic, G AO, B detail mask, A smoothness in SLZ Lit/LitMAS |
+| Emission | Default | **on** | HDR color drives intensity |
+| Detail | Default | **off** | R albedo×2, AG normal, B smoothness |
+| Occlusion | Default | **off** | SLZ Lit fork does not use `_OcclusionMap`; pack AO into MAS G |
+
+Channel packing is documented in [24-shaders-materials-urp.md] §9.2; the table above is the import-side checklist. [local: URP/Shaders/LitInput.hlsl:96-116]
+
+Recommended starting points `[INFERENCE]` from the measured corpus and Quest memory math:
+
+- Body/face: max size **2048**, mipmaps on, ASTC 6×6 on Quest.
+- Hair/clothing: **1024**, ASTC 6×6 or 8×8.
+- Small accessories/eyes: **512**, ASTC 8×8.
+- PC: BC7/BC5 where available; DXT5 fallback. Do not use Crunch for normal maps.
+- Disable **Read/Write** unless a code mod truly needs CPU pixel access. The packer force-disables `isReadable` on every pack anyway (except under `Packages/`). [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/TextureStreamTool.cs:288-295] [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/MarrowContentBuildScript.cs:139]
+- Use per-platform overrides for Android (ASTC) and Standalone (BC); do not rely on the project default alone. [web: https://docs.unity3d.com/2021.3/Documentation/Manual/class-TextureImporterOverride.html]
+
+### 3.7 Editor checks before packing
+
+1. **Project validation**: `Stress Level Zero → Void Tools → Validate Marrow Project Settings`. It checks Addressables, Linear color, XYZ normal maps, High lightmap encoding, IL2CPP, .NET 4.6, ASTC, DX11/Vulkan and Marrow layers. [src: Scripts/SLZ.Marrow.Editor/MarrowProjectValidationWindow.cs:22] [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/MarrowGenericValidationRules.cs:45-85]
+2. **Avatar inspector**: no red HelpBox; no red dot in Scene; all required bones; wrists; body meshes; eye source. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:530-614]
+3. **Prefab overrides**: open the prefab or Apply Overrides; the crate packs the Project prefab. [wiki: Avatars.md]
+4. **Materials**: every slot URP/Lit or a deliberately supported SLZ shader; no magenta/`Hidden/InternalErrorShader`.
+5. **Textures**: normal maps marked Normal, sRGB off; Android ASTC; no Read/Write dependency.
+6. **Hierarchy**: one Animator, humanoid Avatar non-null, no VRChat/VRM scripts, no colliders/Rigidbodies.
+7. **Scale**: uniform, positive; intentional root scale documented in the crate description.
+8. **Preview**: run **Generate Packed Assets** once to see the silhouette; remember it is untextured and scale-neutral.
+
+## 4. AvatarCrate
+
+### 4.1 Create the crate
+
+1. Select the Pallet in the Asset Warehouse.
+2. In the Pallet inspector, click **Avatar Crate**. This opens the legacy `CrateWizard` with `crateType = AVATAR_CRATE`. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/PalletEditor.cs:176-184]
+3. Wizard fields: `barcode`, `pallet`, `crateTitle`, `assetReference`. `assetReference` must be the **prefab asset** (type `GameObject`), not a scene object or sub-asset. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CrateWizard.cs:238-280]
+4. If you select the prefab first and open the wizard, it detects `SLZ.VRMK.Avatar` on the selected GameObject and pre-selects `AVATAR_CRATE`; otherwise it defaults to a spawnable. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CrateWizard.cs:58-75]
+5. The crate asset is created next to the pallet as `<TitleNoDots>.ac.asset` (`AvatarCrate` → capitals `AC` → `ac`). [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Scannable.cs:280-308]
+6. Barcode is generated as `<PalletBarcode>.Avatar.<TitleNoDots>`; dots in the title are stripped. Max barcode length is 120. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Crate.cs:69-72] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Barcode.cs:47]
+
+Exact wizard errors you may see: `Missing Pallet!`, `Missing Asset Reference!`, `Invalid Asset Reference!`, `Asset Reference must be a GameObject!`, `Missing Title!`, `Barcode too long! Max length is 120`, `Crate already exists with that Barcode!`. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CrateWizard.cs:205-281]
+
+### 4.2 Fields that matter for an avatar crate
+
+`AvatarCrate` is empty (`class AvatarCrate : SpawnableCrate`), so all serialized state is inherited from `GameObjectCrate`/`Crate`:
+
+| Field | Default | Effect |
+|---|---|---|
+| `_mainAsset` / `MainAsset` | — | Prefab GUID; the avatar prefab |
+| `_previewMesh` | empty | Generated preview mesh |
+| `_customQuality` | `false` | Enables custom preview simplification |
+| `_previewMeshQuality` | `.5` (`0…1`) | Preview-only simplification quality; drawn only when `_customQuality` is true |
+| `_maxLODLevel` | `0` (`0…5`) | Preview-only LOD cap |
+| `_colliderBounds` | zero | Generated from non-trigger child colliders |
+| `_tags` | empty | Menu grouping/categories |
+| `_boneTags` | empty | Bone-tag data; a null/empty entry shows a crate error |
+
+[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:21-62] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Crate.cs:43-51] [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/GameObjectCrateEditor.cs:43-62]
+
+`CustomQuality`, `PreviewMeshQuality` and `MaxLODLevel` affect only the **generated preview mesh**, not the in-game avatar. They are safe to leave at defaults. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:128-138]
+
+### 4.3 What “Generate Packed Assets” actually does
+
+`GameObjectCrate.GeneratePackedAssets()`:
+
+1. Calls base packed-asset generation.
+2. `GenerateColliderBounds()` — instantiates the prefab, collects every **non-trigger** `Collider` in children, encapsulates their bounds, subtracts the instantiated root position. Avatars with no colliders get a zero `Bounds`. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:92-121]
+3. `GeneratePreviewMesh()` — calls `MeshCroncher.CronchMesh(prefab, MaxLODLevel, PreviewMeshQuality, CustomQuality)`, writes `<SanitizedTitle> PreviewMesh.mesh` under `Assets/_MarrowAssets/PackedAssets/<PalletBarcode>/PreviewMesh/`, and assigns it to `_previewMesh`. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:128-160]
+4. Saves and refreshes assets.
+
+`AvatarCrate.ExportPackedAssets()` adds exactly one `PackedAsset("PreviewMesh", ...)`; there are no avatar-specific packed assets. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:64-75]
+
+**Preview mesh semantics that bite:**
+
+- Skinned meshes are **baked in their current pose** (`SkinnedMeshRenderer.BakeMesh`) then combined. If the prefab is saved in a crouch/pose, the preview crouches. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:84-95]
+- The combine matrix uses the prefab root’s TRS and its inverse, so root scale cancels; a 1.0 and 1.5 scale variant produce the same-size preview mesh. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:26-39]
+- The preview is simplified (`quality` default `.5`) unless `CustomQuality` overrides it. Small details can vanish. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:132-136]
+- `mesh too big` in the Console means `CombineMeshes` threw (UInt32 index format still has limits / bad combine data); the preview may be null or incomplete. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:131-135]
+
+You do **not** have to click the button before packing: `PalletPackerEditor.GeneratePackedAssets(pallet)` calls `ExportPackedAssets()` + `GeneratePackedAssets(false)` for every crate before the Addressables build. The button is for previewing/iterating. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/PalletPackerEditor.cs:100-120]
+
+### 4.4 Pack and install
+
+1. Select the Pallet → **Pack Pallet** → **Pack for PC** or **Pack for Quest**. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/PalletEditor.cs:285-324]
+2. Packing first runs project validation. If it fails, the validation window opens and packing returns false; fix the red rules before retrying. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/PalletPackerEditor.cs:24-31]
+3. Output is under `BuiltPallets/<BuildTarget>/<PalletBarcode>/`; copy the whole folder (pallet JSON, catalogs, bundles; a `.manifest` may be added by the game/installer) into the game’s `Mods` folder. [04-editor-build-backlot.md]
+4. PC: `%LocalLow%\Stress Level Zero\BONELAB\Mods\<PalletBarcode>`. Quest: `Android/data/com.StressLevelZero.BONELAB/files/Mods/<PalletBarcode>`. [wiki: Avatars.md]
+5. The editor’s install path logs `Copied <PalletBarcode> pallet to <path>` on success; `Failed to Copy ...` or `Mod folder missing at: ...` means the source/destination is wrong. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/ModBuilder.cs:81-94]
+
+## 5. Test loop and failure signatures
+
+### 5.1 Editor preflight (30 seconds)
+
+- No red HelpBox in the Avatar inspector.
+- No red dot in Scene with the Avatar selected.
+- `bodyMeshes[0] != null`; head/hair arrays contain only actual head/hair SMRs.
+- Eye green dot just outside the face.
+- Every material slot has a valid shader (no `Hidden/InternalErrorShader`).
+- Prefab root scale uniform, positive; Animator humanoid Avatar non-null.
+- Crate `mainAsset` points at the prefab; barcode unique; description states the scale variant.
+
+### 5.2 In-game selection
+
+1. Launch BONELAB and load a level **other than the main menu**; the avatar menu is not available there. [wiki: Avatars.md]
+2. Hold **B** or **Y**, select **Avatars**, choose the crate. [wiki: Avatars.md]
+3. The swap runs through `RigManager.SwapAvatarCrate(Barcode, cache, callback)` returning `UniTask<bool>`; a false result means the crate/prefab failed and the game may keep or fall back to the previous avatar. [game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.Marrow.RigManager]
+4. To test the prefab in isolation, spawn it as a regular GameObject (spawn gun/spawner) and inspect the mesh/skeleton; then use the avatar menu to test the `RigManager` swap, physics/measurements and hand integration.
+5. Re-select the avatar after a code change: the game caches avatars (`_avatarCache`); a stale prefab can survive until level reload/restart. `[INFERENCE]` from `_avatarCache` and `cache` parameter.
+
+Code-mod smoke test:
+
+```csharp
+var barcode = new Il2CppSLZ.Marrow.Warehouse.Barcode("Author.Pallet.Avatar.Name");
+RigManager rm = /* your BoneLib/RigManager accessor */;
+System.Action<bool> callback = ok => MelonLoader.MelonLogger.Msg($"avatar swap: {ok}");
+rm.SwapAvatarCrate(barcode, cache: false, callback: callback).Forget();
+```
+
+Types are real game types; the accessor is yours. `.Forget()` needs `using Cysharp.Threading.Tasks;`. The callback parameter is `Il2CppSystem.Action<bool>`; bind a `System.Action<bool>` first. `SwapAvatarCrate` is async and the callback runs later. [game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.Marrow.RigManager]
+
+### 5.3 Preview vs in-game
+
+The preview is **not** a material preview. `CratePreview` builds a primitive cube, assigns `MarrowSDK.VoidMaterial`, and uses the generated mesh; it never renders the avatar’s materials/textures. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CratePreview.cs:259-265]
+
+Therefore:
+
+- A correct preview + invisible avatar in game = shader/material problem, not mesh/crate.
+- A correct preview + wrong colors = texture/material import problem.
+- A correct preview + wrong size = root scale; preview cancels it.
+- A correct preview + wrong pose = prefab saved in a pose, or rig/Animator mapping wrong; preview bakes current pose.
+- A stale preview after a mesh edit = regenerate packed assets (or just pack, which regenerates).
+
+### 5.4 Scale variants
+
+Measured examples: Allie has 1.0 and 1.25 non-DM crates with the same 1-SMR/114-Transform shape; the DM variant has 15 SMRs and an LODGroup. Nekomata’s 1.074 and 1.174 variants both have 3 SMRs/221 Transforms. The size difference is the prefab root scale. [local: `<MODS>/Allie.AllieShinano/Allie.AllieShinano.pallet.json`] [local: `<MODS>/CheburKot.Nekomata/CheburKot.Nekomata.pallet.json`]
+
+Test each variant for:
+
+- Eye height/scale: does the camera sit at the right height? (Eye height is measured in world/root space, so root scale should carry through.)
+- Hands: do grips/hand poses still line up? Hand size is derived from the rig, not the root scale alone. `[INFERENCE]`
+- Physics: do feet reach the floor, or does the capsule float/sink? The player rig adjusts to the avatar’s measurements; verify in game.
+- Multiplayer: remote peers apply `SerializedAvatarStats.localScale`; a scale variant must be a distinct crate/barcode, not a runtime-only tweak. [game: LabFusion.dll › LabFusion.Data.SerializedAvatarStats]
+
+### 5.5 Multiplayer visibility
+
+LabFusion’s `RigAvatarSetter` sends a `PlayerRepAvatarData` containing a 420-byte `SerializedAvatarStats` block plus the avatar **barcode**. On the remote side:
+
+- If the `AvatarCrate` is present, it swaps to that barcode and applies the sender’s `localScale`.
+- If absent and the client setting `DownloadAvatars` is enabled, it requests/installs the mod, then swaps.
+- If absent and downloading is disabled/fails, it swaps the **calibration avatar** and scales it by `stats.height / CalibrationAvatarHeight`. That is why a peer may see a default body instead of your avatar. [game: LabFusion.dll › LabFusion.Entities.RigAvatarSetter] [game: LabFusion.dll › LabFusion.Network.PlayerRepAvatarData]
+
+Practical test: both peers install the same pallet folder; confirm the barcode in the crate and in the remote log; then test PC↔Quest (platform-specific bundles mean the Quest peer needs the Quest build).
+
+### 5.6 Failure signatures
+
+| Symptom / exact message | Cause | Fix |
+|---|---|---|
+| `The Avatar must have an Animator.` | `Avatar.animator` null | Assign the model’s Animator. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:535] |
+| `Avatars require the following missing bones:` + list | Humanoid mapping missing required bones | Configure the rig; Thumb/Index/Ring and body bones are required. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:578] |
+| `Complete the Wrist Lf and Wrist Rt fields below. ...` | `wristLf`/`wristRt` null | Assign wrist or Hand bones. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:602-612] |
+| `At a minimum, add at least one element to the Body Meshes list ...` | `bodyMeshes` empty or `[0]` null | Add at least one body SMR. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:610-624] |
+| `Avatars require Eye Bones or an Empty GameObject ... Eye Center Override ...` | No LeftEye and no override | Add eye bones or an override at the face. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:544] |
+| Red dot in Scene, no handles | Any of the above validation failures | Read the inspector HelpBox; handles are disabled until valid. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:625-648] |
+| `Asset Reference must be a GameObject!` | Crate wizard pointed at a non-prefab/scene object | Reference the prefab asset in the Project window. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CrateWizard.cs:226] |
+| `Crate already exists with that Barcode!` | Duplicate barcode | Change title/pallet; barcodes are unique warehouse-wide. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CrateWizard.cs:281] |
+| `Barcode too long! Max length is 120` | Long title/pallet | Shorten the title. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Barcode.cs:47] |
+| `A BoneTag on this Crate is null or empty.` | `_boneTags` null/empty entry | Clear or assign valid bone tags. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CrateEditor.cs:154] |
+| `mesh too big` in Console | Preview `CombineMeshes` failed | Reduce mesh count/size; check for broken submeshes; preview may be missing. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:131-135] |
+| Preview OK, avatar invisible/pink in game | Non-URP/custom shader | Set all materials to `Universal Render Pipeline/Lit (PBR Workflow)`. [wiki: Avatars.md] |
+| Avatar in T-pose in game | Animator Avatar null / not Humanoid / Avatar field empty | Fix Rig tab and `Avatar.animator`; reimport. |
+| Fingers mangled (“meat grinder”) | Hand/finger local axes inconsistent with arm | Fix bone axes in Blender before export; re-import. [wiki: Avatars.md] |
+| Limbs sideways | A-pose or bones >45° from T-pose | Re-pose to T-pose in Blender. [wiki: Avatars.md] |
+| Eyes inside head / face clipping | `eyeOffset` too small or override too deep | Raise `eyeOffset`; move override to face surface. |
+| Avatar giant/tiny | Wrong FBX units or unintended root scale | Fix Convert Units or set a deliberate uniform root scale; ship a separate crate per size. [wiki: Avatars.md] |
+| Blend shapes never move | Nothing drives them | Add Animator/code; avatar system has no blendshape driver. [12-avatar-and-rig-authoring.md] |
+| Two peers see different avatars | Missing barcode/mod on one peer; LabFusion fallback | Install same pallet; check `DownloadAvatars`; verify barcode. [game: LabFusion.dll › LabFusion.Entities.RigAvatarSetter] |
+| `Missing (Mono Script)` on prefab/components | Extended/VRM/VRChat script GUID not in project | Install the matching package/fork or remove the component; do not mix official SDK + Extended. [05-extended-sdk.md] |
+| `SLZ Shaders Not Found` | `Assets/SLZShaders` missing in Extended project | `Stress Level Zero → URP Additional Asset Manager` → **Install Bonelab Shaders**. [local: URP/ModResources/URPModSetupUI.cs:14-30] |
+| `Android Texture Compression Format must be ASTC` never clears | SDK `FixRule` calls the getter, exception is caught | Set Android texture compression to ASTC manually. [23-quest-build-performance.md] |
+| `Failed to Copy ... pallet to ...` | Bad source/destination path or locked file | Check BuiltPallets output and Mods path. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/ModBuilder.cs:86] |
+
+## 6. Recipes
+
+### 6.1 Recipe A — VRM/VRoid to BONELAB avatar
+
+1. **Export** the VRM from VRoid Studio. Keep the source project; you will need clean hair/clothing textures.
+2. **Unity check**: install a UniVRM release compatible with Unity 2021.3 (not the latest 2022.3-only release), import the VRM into a scratch project, and inspect the humanoid mapping, expression list and spring bones. [web: https://github.com/vrm-c/UniVRM]
+3. **Round-trip through Blender** (recommended): import the VRM with the VRM add-on, apply transforms, verify T-pose and hand axes, remove VRM-only bones/components, export FBX with `Apply Scaling = FBX All` and no leaf bones. [wiki: Avatars.md]
+4. **Unity import**: FBX → Humanoid / Create From This Model / Standard 4 Bones / Strip Bones. Map eyes if present; otherwise plan an `eyeCenterOverride`. [wiki: Avatars.md]
+5. **Materials**: replace MToon with URP/Lit; `_MainTex`→`_BaseMap`, normal→`_BumpMap`, emission→`_EmissionMap`; rebuild alpha clip/transparent for hair. Delete MToon/VRM shaders and unused textures.
+6. **Prefab**: root Animator + `Avatar`; split body/head/hair SMRs; wrists; eye override; eye offset; sounds optional.
+7. **Spring bones**: replace with a rigidbody/joint chain or code; VRM spring bones are not simulated. [web: https://vrm.dev/en/vrm1/]
+8. **Crate**: AvatarCrate → prefab → barcode `<Pallet>.Avatar.<Title>`; Generate Packed Assets; Pack for PC/Quest; test in game.
+
+Checklist:
+
+- [ ] T-pose, uniform scale, no VRM/spring components left
+- [ ] Humanoid mapping complete; eye source valid
+- [ ] Every material URP/Lit or intentional SLZ shader
+- [ ] Hair alpha mode correct; no magenta
+- [ ] Body/head/hair arrays split
+- [ ] Crate barcode unique; preview generated
+- [ ] In-game camera height and hands correct
+
+### 6.2 Recipe B — Blender custom humanoid to avatar
+
+1. Build/retarget the character to a Unity-style humanoid in Blender. Apply all object transforms (`Ctrl+A` → All Transforms) and keep unit scale 1.0.
+2. Pose to T-pose. Check hand/finger axes with the armature axes overlay; make them consistent with the arms. [wiki: Avatars.md]
+3. Ensure required bones: Hips, Spine, Chest, Neck, Head, Shoulders, Upper/Lower Arms, Hands, Upper/Lower Legs, Feet, Toes, Thumb/Index/Ring chains. Middle/Little optional but recommended. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:547-600]
+4. Weight-paint; test in Pose Mode. Look for odd scales/rotations on bones. [wiki: Avatars.md]
+5. Export FBX: `Apply Scaling = FBX All`, `Add Leaf Bones` off.
+6. Unity: Humanoid import; Configure if auto-map fails; Model tab Convert Units/Blend Shapes/Weld/Legacy normals.
+7. Materials: URP/Lit; assign base/normal/MAS/emission; texture import as §3.6.
+8. Prefab: Animator + `Avatar`; body/head/hair; wrists; eyes/override; eye offset; optional sounds.
+9. Crate, pack, test. If scale is off, fix the FBX units first, not the prefab root.
+
+Checklist:
+
+- [ ] Applied scale/rotation; armature at origin
+- [ ] T-pose; axes consistent; no negative scale
+- [ ] All required bones mapped
+- [ ] Body mesh(es) assigned; head/hair split correctly
+- [ ] URP/Lit materials; no Built-in Standard
+- [ ] Crate + preview + in-game swap
+
+### 6.3 Recipe C — Quest-optimized avatar
+
+1. Start from a working PC avatar; duplicate the prefab and crates so you can compare.
+2. Reduce mesh count: merge clothing/accessory SMRs that share a material; delete hidden geometry; keep body/head/hair splits only where needed.
+3. Reduce materials: atlas textures; aim for a small number of URP/Lit materials; avoid unique shader variants.
+4. Textures: 2048 body/face, 1024 hair/clothing, 512 small; ASTC 6×6/8×8; mipmaps on; Read/Write off. Compare against the measured per-avatar budgets in [35-avatar-performance-and-case-studies.md]. [23-quest-build-performance.md]
+5. Shaders: URP/Lit or a Vulkan-capable SLZ shader; test the exact material in a Quest build, not just the Editor.
+6. LODGroup if the avatar is high-poly; note only 3/41 sampled PC avatars had one, so it is optional but useful.
+7. Rig: remove non-deforming helper bones; keep required humanoid bones; consider fewer twist bones.
+8. Pack **Pack for Quest**; validation must pass (ASTC, Vulkan, IL2CPP, .NET 4.6). [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/MarrowGenericValidationRules.cs:45-85]
+9. Install to the Android path and test on device: camera height, hands, material correctness, framerate, memory.
+10. Keep a separate PC crate/bundle; do not assume the PC bundle works on Quest.
+
+Checklist:
+
+- [ ] ASTC + Vulkan + IL2CPP validation green
+- [ ] Texture sizes/format within budget
+- [ ] No DX11-only shader path
+- [ ] Mesh/material count reduced
+- [ ] On-device test passed
+- [ ] Quest pallet installed under `Android/data/.../files/Mods`
+
+### 6.4 Recipe D — multi-size avatar family
+
+1. Finish one validated avatar prefab and crate.
+2. Duplicate the prefab for each size; change **root scale uniformly** (e.g. 1.0, 1.15, 1.25). Do not scale individual bones/meshes.
+3. Duplicate the crate; give each a distinct title/barcode and put the scale in the description (`1.0 Scale`, `1.25 Scale`), matching real mods. [local: Allie/Nekomata pallets]
+4. Regenerate packed assets for each crate; remember the preview will look the same size because root scale cancels in the mesh bake.
+5. Test eye height, hands, feet/floor, and gameplay stats for each size. Eye height is measured in world/root space, so root scale should change the derived measurements; verify rather than assume. `[INFERENCE]`
+6. Pack once; all crates ship in one pallet folder. Test multiplayer: each size is a distinct barcode and LabFusion applies the sender’s `localScale`.
+7. If shipping Quest, consider dropping redundant sizes to save bundle size; each avatar crate carries its own avatar bundle.
+
+Checklist:
+
+- [ ] Same source avatar, different uniform root scale (LOD/DM variants may legitimately differ)
+- [ ] Distinct titles/barcodes/descriptions
+- [ ] Preview regenerated per crate
+- [ ] Eye height/hands/feet tested per size
+- [ ] Multiplayer scale replication tested
+
+### 6.5 Recipe E — convert a VRChat avatar
+
+1. **Legal/source**: use a model you are allowed to redistribute. Do not rip a paid avatar from a bundle.
+2. Open the VRChat Unity project (or import the source FBX). Remove `VRC Avatar Descriptor`, `PipelineManager`, `PhysBone`/`PhysBoneCollider`, contact sender/receiver, VRC constraints, expressions menu/parameters, OSC components and any VRChat-only scripts. [wiki: Avatars.md]
+3. Remove the FX AnimatorController and expression layers unless you deliberately port a specific toggle; BONELAB does not use VRChat’s expression menu. `[INFERENCE]`
+4. Convert materials from Poiyomi/lilToon/MToon/custom to URP/Lit; remap base/normal/MAS/emission; rebuild cutout/transparency. [wiki: Avatars.md]
+5. Replace PhysBones (hair, tail, ears, clothing) with rigidbody/joint chains, a code mod, or omit them. VRChat PhysBones are not BONELAB components. [web: https://creators.vrchat.com/avatars/avatar-dynamics/physbones]
+6. Check the humanoid rig: T-pose, scale, eye bones, hand axes. VRChat models are often already Humanoid but may have A-pose or extra bones.
+7. Delete viseme blendshapes/face-tracking setups or leave them undriven; BONELAB has no VRChat face-tracking/expression driver. [web: https://creators.vrchat.com/avatars/face-tracking/]
+8. Add `Avatar`, body/head/hair arrays, wrists, eye override/offset; create the crate; pack; test in game.
+
+Checklist:
+
+- [ ] No VRChat SDK/PhysBone/expression components
+- [ ] No FX AnimatorController unless intentionally ported
+- [ ] All materials URP/Lit/SLZ-supported
+- [ ] Secondary motion replaced or intentionally omitted
+- [ ] Humanoid/T-pose/eyes/hands valid
+- [ ] In-game appearance and multiplayer tested
+
+## 7. Import traps
+
+- **Preview is untextured and scale-neutral.** Do not use it to judge shader, texture, transparency, emission, or size. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CratePreview.cs:259-265] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:26-39]
+- **Preview bakes the current pose.** A prefab saved in a crouch previews crouched; an A-pose prefab previews A-pose. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:84-95]
+- **A-pose is not “close enough.”** Limbs >45° from T-pose can appear sideways; fix in Blender. [wiki: Avatars.md]
+- **Hand axes are the “meat grinder” cause.** Unity cannot repair them; fix in Blender. [wiki: Avatars.md]
+- **Root scale is a real scale control, not always a bug.** Real mods use 0.0855–5.103 (Mamehinata GIANT 5.103; first-bundle sample max 1.5). Keep it uniform/positive and document intentional sizes; fix unintended unit errors with Convert Units/export scale. `[INFERENCE]` from the corpus + `SerializedAvatarStats.localScale`.
+- **Eye clipping is an offset problem.** Move `eyeCenterOverride` to the face surface and raise `eyeOffset`; do not move the eye bones into the mesh. [wiki: Avatars.md]
+- **Giant/tiny after import** usually means FBX units/Convert Units, not the crate. Compare to a 1 m cube. [wiki: Avatars.md]
+- **Missing bones** are reported by name in the HelpBox; map them, do not ignore the red dot. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:578]
+- **Blend shapes are dead weight unless driven.** The avatar system does not animate them; VRChat visemes/expressions will not carry over. [12-avatar-and-rig-authoring.md]
+- **Colliders/bounds**: avatars normally have zero `colliderBounds`; do not add colliders just to make the bounds non-zero. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:97-121]
+- **Stale preview/cache**: regenerate packed assets after mesh changes; the game also caches avatars. `[INFERENCE]` from `_avatarCache` and `GeneratePackedAssets`.
+- **VRChat FX controllers**: 6/41 sampled avatars still had a non-null controller (e.g. `FXbunny`). Remove them unless intentionally ported; they are not needed for BONELAB. `[INFERENCE]`
+- **Extended script GUIDs**: `HandPose` is `c8dee6e9…` in the package but `62218a79…` in the repo zip; mixing them makes every pose a missing script. [local: MarrowSDKExt/.../HandPose.cs.meta:2] [local: Marrow-ExtendedSDK/.../HandPose.cs.meta:2] [12-avatar-and-rig-authoring.md]
+- **Official SDK + Extended together** duplicate every dummy type; remove the official SDK before adding Extended. [05-extended-sdk.md]
+- **Quest ASTC validation fix is broken** (calls the getter); set ASTC manually. [23-quest-build-performance.md]
+- **Texture Read/Write is stripped at pack time**, even for prevented textures; code that reads pixels will break after packing. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/TextureStreamTool.cs:288-295]
+
+## Gotchas
+
+- `AvatarCrate` is literally empty; if you are looking for avatar-specific crate fields, they do not exist. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AvatarCrate.cs:7-9]
+- `AvatarCrateEditor` labels the asset field **Avatar Prefab**, but the type check is still `GameObject`. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/AvatarCrateEditor.cs:10-18]
+- `Preview Mesh Options` only appears in the GameObjectCrate inspector; `PreviewMeshQuality` is only drawn when `CustomQuality` is true. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/GameObjectCrateEditor.cs:43-58]
+- `colliderBounds` is generated from non-trigger child colliders in a temporary instantiated prefab, then the root position is subtracted. Zero is normal for avatars. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:97-121]
+- `_previewMeshQuality` is `[Range(0,1)]` default `.5`; `_maxLODLevel` is `[Range(0,5)]` default `0`. They do not affect gameplay. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:47-58]
+- `Reset()` puts every SMR whose name does not contain “head” into `bodyMeshes`; a `Face`/`Hair` naming convention can surprise you. [src: Scripts/SLZ.Marrow/SLZ.VRMK/Avatar.cs:845-857]
+- `requiredBonesOrRefsMissing` is overwritten by whichever validation pass runs last (`RequiredAvatarBonesExist`, `RequiredWristBoneFieldsFilled`, `RequiredBodyMeshesFilled`). Do not serialize assumptions about it. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:530-624]
+- The eyes condition is a **warning** in the inspector but a **fatal red dot** in the Scene gizmo; absence of gizmos usually means validation failed, not a rendering bug. [src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:542-545] [src: Scripts/SLZ.Marrow/SLZ.VRMK/AvatarGizmos.cs:18-24]
+- The crate asset filename is `<TitleNoDots>.ac.asset`, not `<Title>.asset`; the extension is the capital letters of `AvatarCrate`, lowercased. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Scannable.cs:287-305]
+- Barcode generation strips dots from the title and appends to `<Pallet>.Avatar`; plan the title before creating the crate. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Crate.cs:69-72]
+- `Pack Pallet` runs project validation first; if it opens the validation window and does nothing, that is the gate, not a pack crash. [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/PalletPackerEditor.cs:24-31]
+- The editor’s install copy logs `Copied <barcode> pallet to <path>`; a silent failure usually means you are looking at the wrong `Mods` folder (install-folder vs persistentDataPath). [src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/ModBuilder.cs:81] [04-editor-build-backlot.md]
+- `Avatar` has no runtime `Awake` in the SDK; all measurement/stat code is in the game assembly. An SDK-only test harness cannot validate an avatar. [12-avatar-and-rig-authoring.md]
+- Multiple sizes must be **separate crates**, not one crate with a slider; real mods ship separate crates per size. [local: Allie/Nekomata pallets]
+
+## Verification notes
+
+- Read and grepped SDK 1.2.0 sources: `Avatar.cs`, `AvatarGizmos.cs`, `AvatarEditor.cs`, `AvatarCrate.cs`, `GameObjectCrate.cs`, `GameObjectCrateEditor.cs`, `AvatarCrateEditor.cs`, `Crate.cs`, `Scannable.cs`, `Barcode.cs`, `CrateWizard.cs`, `CratePreview.cs`, `PalletEditor.cs`, `PalletPackerEditor.cs`, `MeshCroncher.cs`, `ModBuilder.cs`, `MarrowGenericValidationRules.cs`, `MarrowProjectValidationWindow.cs`, `TextureStreamTool.cs`, `MarrowContentBuildScript.cs`, `AddressablesManager.cs`, `AssetWarehouseWindow.cs`, `CrateEditor.cs`. Confirmed every editor message, menu path, field name/default, and generated-asset path cited here.
+- `diff -q` against the 1.2.1 tree for the avatar/crate/editor files cited: identical, so the claims apply to 1.2.0 and 1.2.1. [12-avatar-and-rig-authoring.md] already established this for the avatar types; crate/editor files were checked the same way.
+- `ilspycmd -t Il2CppSLZ.VRMK.Avatar` and `-t Il2CppSLZ.Marrow.RigManager` on `Il2CppSLZ.Marrow.dll` — confirmed the runtime Avatar measurement members and `SwapAvatarCrate(Barcode, bool cache, Action<bool>)`.
+- `ilspycmd` on `LabFusion.dll` 1.14.3 — read `LabFusion.Entities.RigAvatarSetter`, `LabFusion.Network.PlayerRepAvatarData`, and `LabFusion.Data.SerializedAvatarStats`; confirmed barcode + 420-byte stats, `DownloadAvatars` install request, calibration-avatar fallback, and `localScale` application.
+- UnityPy 1.25.4 read-only scans over 41 installed `*_avatars_assets_avatar` bundle directories under `<MODS>`: measured SMR counts (1–28), Transform counts (49–1517), root scales (0.0855–5.103; first-bundle sample max 1.5), 39/41 Animator+Avatar same GameObject, 6/41 non-null AnimatorController, 3/41 LODGroup; inspected `Anime.Generic/001.bundle` in detail (11 body + 1 head + 2 hair, root `(1.3,1.3,1.3)`, `SLZ/SLZ Unlit` materials, null controller); inspected Allie (1.0/1.25) and Nekomata (1.074/1.174) scale variants.
+- UnityPy read-only scan of the shipped `nullbody.bundle`: 263 GameObjects, 149 MonoBehaviours, 2 Animators, 1 Unity Avatar, 4 SMRs, 17 Rigidbodies, 17 ConfigurableJoints; no serialized `SLZ.VRMK.Avatar` fields in MonoBehaviour typetrees.
+- `jq` over `Allie.AllieShinano.pallet.json` and `CheburKot.Nekomata.pallet.json` — confirmed crate titles/descriptions/scales.
+- Read `wiki/Avatars.md` (all 245 lines), `wiki/ProjectSetup.md`, `Docs/Avatars.md`, `12-avatar-and-rig-authoring.md`, `18-npc-creation.md`, `23-quest-build-performance.md`, `24-shaders-materials-urp.md`, `04-editor-build-backlot.md`, and `05-extended-sdk.md` for cross-checks.
+- Read Extended `NpcAvatar.cs` from PATCH-2 and original; confirmed it is absent from MAINTAINED and from the game assembly class list.
+- External: UniVRM README (Unity 2022.3 for latest; older release for 2021.3), VRM 1.0 and UniVRM material pages, VRChat PhysBones/face-tracking pages, Unity 2021.3 Texture Importer docs.
+- Did **not** run the Unity Editor, pack a pallet, launch BONELAB, or modify any project/mod/asset. All runtime/native behavior claims are source-inspection or marked `[INFERENCE]`/`[UNVERIFIED]`.
+
+## Open questions
+
+- Exact `Avatar.PrecomputeAvatar` math is native and not decompilable with `ilspycmd`; whether a root-scale change scales every derived stat exactly as expected is `[UNVERIFIED]` (the gizmo eye-height math is world-space, so it should).
+- Whether the game uses `_colliderBounds` for avatar menu framing or only generic crate preview; no avatar-specific reader was found.
+- Whether in-game player avatars honor `LODGroup` identically to props, and at what distance; not runtime-tested.
+- Whether a Quest peer can receive a PC avatar barcode and fall back cleanly when the Quest pallet exists but the avatar is PC-only; LabFusion downloads by barcode, not platform. `[UNVERIFIED]`
+- Whether `SLZ.VRMK.NpcAvatar` maps to a hidden/native NPC component under a different name; it is absent from both game assemblies' class lists and from MAINTAINED, so it is treated as an Extended authoring helper only.
+
+
+<!-- ===== 34-avatar-runtime-and-selection.md ===== -->
+
+---
+title: Avatar runtime, selection, save, and multiplayer
+applies_to: BONELAB 1.744.58126 / Marrow SDK 1.2.0–1.2.1 / BoneLib 3.1.4 (installed, 3.2.1-era APIs) / LabFusion 1.14.3 / Extended 1.2.1
+confidence: high for decompiled type/member names and signatures; medium for native method bodies and lifecycle ordering; low for Quest-specific behavior
+last_verified: 2026-12-11
+---
+
+# Avatar Runtime, Selection, Save, and Multiplayer
+
+## TL;DR
+
+- The player avatar is owned by **`SLZ.Marrow.RigManager`**. The swap entry point is `UniTask<bool> SwapAvatarCrate(Barcode barcode, bool cache = false, Action<bool> callback = null)`; `AvatarCrate` is only the warehouse crate, not the live body. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/RigManager.cs:286]
+- Live body = `SLZ.VRMK.Avatar` under the rig. `RealHeptaAvatar : Avatar` is the real-world-measurement/calibration variant and must not receive copied network stats. [game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.Marrow.RealHeptaAvatar] [game: LabFusion.dll 1.14.3 › LabFusion.Patching.AvatarPatches]
+- There is **no `AvatarManager`, `AvatarSpawner`, or current `NpcAvatar` type** in `Assembly-CSharp` / `Il2CppSLZ.Marrow`. `PlayerAvatarManager` loads the save selection; `RigManager` performs the swap. `NpcAvatar`, `ForceAvatar`, and `AvatarProxyMap` survive only in old Extended SDK Extras dumps.
+- Selection UI is **`SLZ.UI.AvatarsPanelView : PanelView`**. It builds `avatarCrates`, `avatarFlatDictionary`, `avatarGroupDictionary`, paging counters, favorites, and cached previews from `AssetWarehouse.GetCrates<AvatarCrate>()`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:282]
+- Save keys are **`current_avatar`**, **`fallback_avatar`**, and **`favorite_avatars`** inside `player_settings`; they are barcode strings, not `PlayerPrefs` keys. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/SaveData/PlayerSettings.cs:374]
+- `PlayerAvatarManager.LoadAvatarFromSaveDataAsync()` reads `currentAvatar` and `fallbackAvatar` locals and awaits two operations (a `UniTask` and a `UniTask<bool>`), which is the best available evidence of the try-current-then-fallback sequence. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/PlayerAvatarManager.cs:23]
+- Validate before swapping: `Barcode.IsValidString`, `AssetWarehouse.Instance.TryGetCrate<AvatarCrate>(barcode, out var crate)`, then `crate.LoadAsset(...)` or `RigManager.SwapAvatarCrate`. `AvatarCrateReference.Crate` is null when the barcode is absent. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AssetWarehouse.cs:352] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/CrateReference.cs:86]
+- BoneLib exposes `Player.RigManager`, `Player.Avatar`, `Hooking.OnSwitchAvatarPrefix/Postfix`, and stock barcode constants; it does not wrap the swap call. Use `RigManager.SwapAvatarCrate` directly. [game: BoneLib.dll › BoneLib.Player] [game: BoneLib.dll › BoneLib.Hooking]
+- LabFusion sends `PlayerRepAvatarData { SerializedAvatarStats Stats; string Barcode; }`; remote rigs apply it through `RigAvatarSetter`, which downloads the missing crate if allowed and falls back to the calibration avatar. [game: LabFusion.dll 1.14.3 › LabFusion.Network.PlayerRepAvatarData] [game: LabFusion.dll 1.14.3 › LabFusion.Entities.RigAvatarSetter]
+- Authoring fields, bone requirements, and editor validation live in [12-avatar-and-rig-authoring.md]; FBX/crate packing lives in [33-avatar-modding-and-import.md]; measured budgets and case studies live in [35-avatar-performance-and-case-studies.md].
+
+## 1. Runtime assembly and type map
+
+Two assemblies matter. `Il2CppSLZ.Marrow.dll` contains the Marrow/VRMK types; `Assembly-CSharp.dll` contains `SLZ.UI` and `SLZ.Bonelab` game types. BoneLib and LabFusion are separate MelonLoader assemblies.
+
+| Type | Assembly / namespace | Role |
+|---|---|---|
+| `RigManager` | `Il2CppSLZ.Marrow.dll` / `SLZ.Marrow` | Player rig hub; owns `avatar`, `AvatarCrate`, cache, swap coroutine, swap events |
+| `SLZ.VRMK.Avatar` | `Il2CppSLZ.Marrow.dll` / `SLZ.VRMK` | Live body component: measurements, meshes, audio, hand schematics |
+| `RealHeptaAvatar` | `Il2CppSLZ.Marrow.dll` / `SLZ.Marrow` | `Avatar` subclass with real-world defaults and overridden measurement methods |
+| `AvatarExtension` | `Il2CppSLZ.Marrow.dll` / `SLZ.VRMK` | `MonoBehaviour` hook for `OnWriteTransforms` / `OnRefreshBodyMeasurements` |
+| `AvatarGrip` | `Il2CppSLZ.Marrow.dll` / `SLZ.Marrow` | `Grip` subclass wired to `PhysicsRig` and body rigidbodies |
+| `PlayerAvatarArt` | `Il2CppSLZ.Marrow.dll` / `SLZ.Marrow` | Head/hair visibility and third-person camera art layer |
+| `Mirror` | `Il2CppSLZ.Marrow.dll` / `SLZ.Marrow` | Reflection rig with its own `Reflection` avatar and `_cachedReflections` |
+| `AvatarCrate` | `Il2CppSLZ.Marrow.dll` / `SLZ.Marrow.Warehouse` | Empty `SpawnableCrate` subclass; asset + preview mesh |
+| `AvatarCrateReference` | `Il2CppSLZ.Marrow.dll` / `SLZ.Marrow.Warehouse` | Serializable barcode reference with `.Crate` |
+| `AvatarsPanelView` | `Assembly-CSharp.dll` / `SLZ.UI` | In-game avatar selection panel |
+| `PlayerAvatarManager` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Level-side save-avatar loader and override |
+| `AvatarDice` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Physical die that randomly selects from a list |
+| `AvatarGun` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Avatar blaster that swaps another rig |
+| `AvatarPedestal` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Gacha/unlock pedestal |
+| `RandomAvatar` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Simple randomizer with `RANDOMAVATAR()` |
+| `PlayerAvatarDecorator` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Level-level forced avatar and swap lock |
+| `AvatarDecorator` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | `SpawnDecorator` that assigns an avatar to a spawned object |
+| `BonelabAvatarLevelGameControl` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Avatar-gacha level flow |
+| `PullCordDevice` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Body log: avatar list, preview, `ForceAvatarChange` |
+| `HubModule_AvatarSelect` | `Assembly-CSharp.dll` / `SLZ.Bonelab` | Hub confirmation module with `onConfirm` |
+| `AvatarConsoleCommand` | `Assembly-CSharp.dll` / `SLZ.Bonelab.Console` | Built-in console command `avatar` |
+| `LocalAvatar` | `LabFusion.dll` / `LabFusion.Player` | Local player's avatar barcode, stats, override, height override |
+| `RigAvatarSetter` | `LabFusion.dll` / `LabFusion.Entities` | Per-remote-player avatar download/swap state machine |
+| `PlayerRepAvatarData` / `PlayerRepAvatarMessage` | `LabFusion.dll` / `LabFusion.Network` | Wire payload and handler for a player's avatar |
+| `SerializedAvatarStats` | `LabFusion.dll` / `LabFusion.Data` | 420-byte body measurement snapshot; `CopyTo(Avatar)` |
+| `AvatarCosmeticPoint` | `LabFusion.dll` / `LabFusion.Marrow.Integration` | Index marker placed on avatars for cosmetics |
+
+Absent from the current game assemblies (verified by listing all types and grepping for `Avatar`): `NpcAvatar`, `AvatarProxyMap`, `ForceAvatar`, `AvatarManager`, `AvatarSpawner`. Old Extended `SDK Extras` contain the first three. [src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/SLZ/VRMK/NpcAvatar.cs:6] [src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/ForceAvatar.cs:12] [src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/AvatarProxyMap.cs:8]
+
+> Access-modifier warning: Il2CppInterop wrappers often expose private game methods as `public unsafe` shims. Treat the Extended dummy source (which preserves C# visibility) as authoritative for what a code mod can call. Example: `AvatarGun.SwapAvatar` is private in the dummy but appears public in the interop wrapper. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/AvatarGun.cs:163] `[INFERENCE]`
+
+## 2. `RigManager` avatar surface
+
+The Extended authoring facsimile preserves the serialized fields and tooltips; the IL2CPP interop assembly preserves the runtime method signatures. Both agree on the member set.
+
+| Member | Type | Access / notes |
+|---|---|---|
+| `_avatar` | `SLZ.VRMK.Avatar` | `[SerializeField]`, `[ReadOnly(false)]`, tooltip says to change the scene avatar use **Avatar Override** [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/RigManager.cs:106-110] |
+| `_avatarOnDeck` | `Avatar` | Staged next avatar; not serialized |
+| `_avatarDirty` | `bool` | Dirty flag applied by the rig update |
+| `_avatarID` | `string` | String avatar identity |
+| `_avatarCrate` | `AvatarCrateReference` | Scene override, tooltip: “Overrides the avatar for the scene (overrides the loaded avatar)” [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/RigManager.cs:118-120] |
+| `_calibrationAvatar` | `Avatar` | Calibration body; `calibrationAvatarBarcode` is private |
+| `_avatarCache` | `SerializableDictionary<Barcode, Avatar>` | Per-barcode live-avatar cache [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/RigManager.cs:127] |
+| `onAvatarSwapped` | `Action` | Fires after a swap completes |
+| `onAvatarSwapped2` | `Action<Barcode>` | Same event with the barcode |
+| `OnPreAvatarEarlyUpdate` | `Action` | Called before avatar early update |
+| `OnPostLateUpdate` | `Action` | Called after late update |
+| `avatar` | `Avatar` | Public getter; private setter |
+| `avatarID` | `string` | Public getter |
+| `HasInitialAvatar` | `bool` | Public getter; true once an initial avatar is applied |
+| `AvatarCrate` | `AvatarCrateReference` | Public get/set; setting it is data-only, not a swap |
+| `CalibrationAvatar` | `Avatar` | Public get/set |
+
+Methods:
+
+| Signature | Access | Meaning |
+|---|---|---|
+| `UniTask<bool> SwapAvatarCrate(Barcode barcode, bool cache = false, Action<bool> callback = null)` | public | Async crate→instance→rig swap; returns success |
+| `void SwapAvatar(Avatar newAvatar)` | public | Apply an already-instantiated `Avatar`; no crate resolution |
+| `bool SwitchAvatar(Avatar newAvatar)` | private | Internal apply step used by the swap path |
+| `Rig GetPhysInputRig()` | public | Physics input rig |
+| `void SwitchBodyState(BodyState bState)` | private | `OnFoot`, `Seated`, `ActiveRagdoll`, `Ragdoll` |
+| `static ComponentCache<RigManager> Cache` | public | Global rig lookup |
+
+**What is verified vs inferred.** The signature, fields, events, and cache type are verified from source/interop; the native body of `SwapAvatarCrate` is not visible in IL2CPP. The best evidence for its sequence is LabFusion's public-API reimplementation: resolve `AvatarCrate` from the barcode (null → callback false), `crate.LoadAsset`, instantiate/parent to the rig, `rm.SwapAvatar(avatarComponent)` and wait until `rm.avatar == avatarComponent`, then set `rm._avatarCrate`, invoke `onAvatarSwapped` + `onAvatarSwapped2(barcode)`, and callback true. Every step uses a real field/event, and the ordering is consistent with `_avatarOnDeck`/`_avatarDirty`; treat it as `[INFERENCE]`, not proof the native method is identical. [game: LabFusion.dll 1.14.3 › LabFusion.Extensions.RigManagerExtensions+CoWaitAndSwapAvatarRoutine]
+
+**Cache, events, staging.** `cache` is a `bool` on the swap state machine and `_avatarCache` is `SerializableDictionary<Barcode, Avatar>`; the exact branch is `[UNVERIFIED]` (do not assume read-through vs write-back). `SwapAvatar(Avatar)` does not set `AvatarCrate` and does not fire `onAvatarSwapped` in Fusion's manual path, so callers of `SwapAvatar` must do both. `_avatarDirty` and `EarlyUpdate` imply the swap is staged and applied on a later update; reading `rm.avatar` in the same frame can return the old body. [game: LabFusion.dll 1.14.3 › LabFusion.Player.LocalAvatar.RefreshAvatar] `[INFERENCE]`
+
+## 3. Runtime `Avatar` vs the authoring component
+
+`SLZ.VRMK.Avatar` in the SDK is a data bag; the game type adds body computation and runtime-only state. The full serialized field tables are in [12-avatar-and-rig-authoring.md] §1; do not duplicate them here.
+
+Verified runtime-only/public surface:
+
+| Member | Signature / type | Use |
+|---|---|---|
+| `height` | `float` get | Measured avatar height |
+| `eyeHeight` | `float` get | Eye height used for all ratios |
+| `heightPercent` / `eyeHeightPercent` | `float` get | Relative proportions |
+| `massTotal` | `float` get | Total mass computed from segments |
+| `PrecomputeAvatar()` / `PrecomputeAvatar(float eyeHeight)` | `virtual void` | Build measurements before/after scale |
+| `RefreshBodyMeasurements()` | `virtual void` | Recompute from current transforms |
+| `RefreshBodyMeasurements(Avatar calibrationAvatar)` | `virtual void` | Copy/derive from a calibration avatar |
+| `SetTorsoFromCircumferences(float chestPerc, float underbustPerc, float waistPerc, float hipsPerc)` | `void` | Body-vitals path |
+| `SetPlayerWingspan(float wingspan, float height)` | `virtual void` | Body-vitals path |
+| `SetPlayerInseam(float inseem, float height)` | `virtual void` | Body-vitals path |
+| `ComputeMass(float normalizeTo82 = 0.5f)` | `void` | Mass model |
+| `ComputeBaseStats()` | `void` | Derived stats |
+| `SetBounds(SkinnedMeshRenderer renderer, bool isHead = false)` | `void` | Bounds update |
+| `TempCopyHands(Avatar inAvatar)` | `void` | Hand pose copy |
+| `GuessLimbAxis(...)` | `static` | Bone-axis inference |
+
+[game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.VRMK.Avatar]
+
+`Avatar` also exposes the standard Humanoid transform properties (`hips`, `spine`, `chest`, `head`, `leftHand`, …), `hasUpperChest`, `eyeCenterOverride`, `eyeOffset`, `wristLf`, `wristRt`, and the body/head/hair mesh arrays. Field names and defaults are in doc 12; runtime init order is `PrecomputeAvatar` → `RefreshBodyMeasurements` → `ComputeMass`/`ComputeBaseStats`. `[INFERENCE]`
+
+**`RealHeptaAvatar`.** Adds `realWorldHeight` and a large set of `_*Default` baseline measurements, and overrides `PrecomputeAvatar(float)`, `RefreshBodyMeasurements(Avatar)`, `SetPlayerWingspan`, and `SetPlayerInseam`. LabFusion explicitly refuses to copy remote `SerializedAvatarStats` onto a `RealHeptaAvatar`, so treat it as the local calibration/real-world body, not a normal avatar. [game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.Marrow.RealHeptaAvatar] [game: LabFusion.dll 1.14.3 › LabFusion.Patching.AvatarPatches]
+
+**`PlayerAvatarArt`.** Current game type is `SLZ.Marrow.PlayerAvatarArt` with `_openCtrlRig` (`OpenControllerRig`), `scale`, `SetAvatar()`, `EnableHead/DisableHead`, `EnableHair/DisableHair`, `OnPreAvatarEarlyUpdate()`, `OnPostAvatarArt()`, and `OnSpawnStateChanged(bool isPaused)`. Older Extended dumps have `SLZ.VRMK.PlayerAvatarArt` with `_rigManager` instead; this is version drift, not two live types. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PlayerAvatarArt.cs:6] [src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/SLZ/VRMK/PlayerAvatarArt.cs:7]
+
+**`AvatarExtension`.** Subclass `SLZ.VRMK.AvatarExtension` and override `OnWriteTransforms()` (after animation/pose writes) or `OnRefreshBodyMeasurements()` (after body recompute). `_avatar` is `protected`, `Awake` is `protected virtual`, and both hooks are `public virtual`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/VRMK/AvatarExtension.cs:5]
+
+**Mirrors.** `Mirror` keeps `_reflection` and `_cachedReflections` (`SerializableDictionary<Barcode, Avatar>`), exposes `Reflection`, and has `UniTask SwapReflectionAvatar()` plus `UniTask SwapReflectionAvatar(Barcode barcode)`. `AvatarsPanelView` calls its own `SwapReflectionAvatar(Barcode)`; a mirror does not automatically inherit the player's new body on the same frame. [game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.Marrow.Mirror] [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:460]
+
+## 4. Avatar lifecycle
+
+### 4.1 Boot and menu
+
+`AssetWarehouse` loads pallets and catalogs; `OnReady(Action)` fires immediately if `ready` is already true, and `InitialLoaded` is the public readiness flag. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AssetWarehouse.cs:126]
+
+Startup/menu controls read the save and preview the avatar. `GameControl_startup` has `avatarTransform`, `avatarMeshFilter`, `avatarName`, `avatarMeshScaleTune`, a private `AvatarCrate avatarCrate`, and `public UniTask LoadAvatarFromSaveDataAsync()`; `SetPreviewMesh(AvatarCrate)` is private. `GameControl_MenuVoidG114` has the same fields/loader. The preview is a mesh swap (`avatarMeshFilter` + `avatarName`), not a live rig swap, so opening the menu does not change `RigManager.avatar`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/GameControl_startup.cs:266] [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/GameControl_startup.cs:411]
+
+`AvatarsPanelView` populates from the warehouse when activated/level-loaded; `PopulateMenuAsync()` is public, `PopulateMenu()`/`UpdatePageItems` are private. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:426]
+
+### 4.2 Save keys
+
+The live save schema is `player_settings` inside the save JSON. Avatar keys are barcode strings:
+
+| JSON key | C# property | Type |
+|---|---|---|
+| `current_avatar` | `PlayerSettings.CurrentAvatar` | `string` |
+| `fallback_avatar` | `PlayerSettings.FallbackAvatar` | `string` |
+| `favorite_avatars` | `PlayerSettings.FavoriteAvatars` | `List<string>` |
+
+[src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/SaveData/PlayerSettings.cs:360] [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/SaveData/PlayerSettings.cs:374] [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/SaveData/PlayerSettings.cs:388]
+
+These are **not** `PlayerPrefs` keys and not per-mod preferences. The full save model, ciphertext handling, and migration are in [22-save-data-progression.md]. `modified` is a string timestamp; `active_save_game` is a filename, not an avatar.
+
+### 4.3 Level load and `PlayerAvatarManager`
+
+`PlayerAvatarManager` is the level-side component: `public bool loadAvatarFromSaveData`, private `_hasAvatarOverride`, private `Start()`, `public UniTask LoadAvatarFromSaveDataAsync()`, and `public void OverrideAvatar(Barcode barcode, bool cached)`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/PlayerAvatarManager.cs:51]
+
+The async state machine has locals `currentAvatar` and `fallbackAvatar` and awaits one `UniTask` plus one `UniTask<bool>`, matching “read settings → try current → fall back”. The native body is not in the dummy, so the order is `[INFERENCE]`; the two local names and two awaiters are verified. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/PlayerAvatarManager.cs:23]
+
+A level can force an avatar with `PlayerAvatarDecorator`:
+
+- `[RequireComponent(typeof(PlayerMarker))]`
+- header: “Use this to force player into an avatar at the start of a level”
+- `public AvatarCrateReference overrideAvatar`
+- `public bool preventSwap`
+- lifecycle `OnSpawn`/`OnDespawn`/`OnLevelLoad`/`SwapAvatar`
+
+[src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/PlayerAvatarDecorator.cs:9]
+
+`RigManager` also has a serialized `_avatarCrate` scene override with the tooltip “Overrides the avatar for the scene (overrides the loaded avatar)”. It is private; use `PlayerAvatarDecorator` or the public `AvatarCrate` property in code. Setting `AvatarCrate` alone does not instantiate anything. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/RigManager.cs:118-120]
+
+### 4.4 Swap sequence and rig rebuild
+
+```text
+barcode
+  → AvatarCrateReference.Crate           (null if absent)
+  → crate.LoadAsset / LoadAssetAsync     (GameObject prefab)
+  → Instantiate + parent to RigManager
+  → RigManager.SwapAvatar(Avatar)
+  → Avatar.PrecomputeAvatar / RefreshBodyMeasurements / ComputeMass
+  → PlayerAvatarArt.SetAvatar
+  → rig body/pose rebuild, mirrors refresh
+  → onAvatarSwapped, onAvatarSwapped2(barcode), callback(bool)
+```
+
+The first two steps and the `Avatar` methods are verified APIs. The rebuild and mirror steps are `[INFERENCE]` from `PlayerAvatarArt.SetAvatar`, `Mirror.SwapReflectionAvatar`, and the `PlayerAvatarArt` head/hair methods. `SwapAvatarCrate` itself may perform additional native work (colliders, body state, audio) that is not visible in IL2CPP.
+
+Scene transitions: `PlayerAvatarManager`/`PlayerAvatarDecorator` run per level, and `AvatarsPanelView.OnLevelLoad` is private but exists. A mod that swaps once at boot will be overwritten by the level's save/override load. Re-apply on `Hooking.OnLevelLoaded` if the avatar must persist. `[INFERENCE]`
+
+### 4.5 Crate validation
+
+`AvatarCrate` is literally empty; all asset/crate behavior comes from `SpawnableCrate → GameObjectCrate → CrateT<GameObject>`. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AvatarCrate.cs:7] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:19]
+
+Minimum runtime checks:
+
+```csharp
+using Il2CppSLZ.Marrow.Warehouse;
+
+static bool TryResolveAvatar(string barcode, out AvatarCrate crate)
+{
+    crate = null;
+    if (string.IsNullOrWhiteSpace(barcode) || !Barcode.IsValidString(barcode))
+        return false;
+    return AssetWarehouse.Instance != null
+        && AssetWarehouse.Instance.TryGetCrate(new Barcode(barcode), out crate)
+        && crate != null;
+}
+```
+
+`Barcode.IsValidString` is in `Barcode.cs`; `TryGetCrate<T>` is the generic warehouse lookup. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Barcode.cs:139] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AssetWarehouse.cs:352]
+
+Additional crate-level signals:
+
+| Member | Meaning |
+|---|---|
+| `crate.Barcode` | Canonical barcode; use this, not the input string |
+| `crate.Tags` | Menu grouping tags; sparse in real mods |
+| `crate.Pallet` | Owning pallet; Fusion derives a mod ID from it |
+| `crate.Unlockable` / `crate.Redacted` | Lock/visibility flags used by `SLZ.Bonelab.CrateFilters` |
+| `crate.MainAsset` | Must resolve to a GameObject prefab containing `SLZ.VRMK.Avatar` |
+
+[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Scannable.cs:51] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Crate.cs:32]
+
+The game ships `SLZ.Bonelab.CrateFilters` nested filters (`UnlockedCrateFilter`, `UnlockedAndNotRedactedCrateFilter`, `UnlockableNotUnlockedAndNotRedactedFilter`, `NonAvatarCrateFilter`, `NonRedactedCrateFilter`, …). Use these instead of reimplementing visibility rules. [game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.CrateFilters]
+
+### 4.6 Failure and fallback
+
+`AvatarCrateReference.Crate` returns null when the warehouse is not ready or the barcode is absent. The save loader carries a `fallbackAvatar` local (current → fallback), and LabFusion re-swaps to `MarrowGameReferences.CalibrationAvatarReference` on `false`. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/CrateReference.cs:86] [game: LabFusion.dll 1.14.3 › LabFusion.Player.LocalAvatar.SwapAvatarCrate]
+
+Do not rely on the callback alone: Fusion's extension invokes `callback(false)` when the crate is null, but the native body is not visible. Validate first, use the callback, and bound the wait with your own timeout. `[UNVERIFIED]` for callback-always-fires.
+
+### 4.7 Quest / menu differences
+
+No Quest-only avatar type or assembly split was found: the same `RigManager`, `Avatar`, `AvatarsPanelView`, and `PlayerAvatarManager` are used. What differs is packaging (Android bundles, ASTC, platform pallet) and memory/perf headroom; `HelperMethods.IsAndroid()` is available for branching. Quest-specific avatar budgets are `[UNVERIFIED]`; see [23-quest-build-performance.md] and [35-avatar-performance-and-case-studies.md]. [game: BoneLib.dll › BoneLib.HelperMethods]
+
+## 5. Selection UI and selection APIs
+
+### 5.1 `AvatarsPanelView`
+
+`AvatarsPanelView : PanelView` is the avatar page in the pop-up menu. It is a scene/prefab view with serialized references, not a runtime-constructed list.
+
+Query/visibility controls:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `includeInternalAvatars` | `bool` | Include built-in game avatars (tooltip) |
+| `includeExternalAvatars` | `bool` | Include mod avatars (tooltip) |
+| `filterByTag` | `bool` | Enable tag grouping |
+| `favoritesMode` | `bool` | Show favorites page |
+| `avatarFavorites` | `AvatarCrateReference[]` | Serialized favorites |
+
+[src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:195-202] [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:264]
+
+Collections and paging:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `avatarCrates` | `List<AvatarCrate>` | Flat list currently displayed |
+| `avatarFlatDictionary` | `Dictionary<Barcode, AvatarCrate>` | Barcode → crate lookup |
+| `avatarGroupDictionary` | `Dictionary<string, List<AvatarCrate>>` | Tag → crates |
+| `avatarGroupDictionaryIndex` | `List<string>` | Ordered tag list |
+| `selectedTag` | `string` | Current group |
+| `totalAvatars` | `int` | Filtered total |
+| `numberOfPages` | `int` | Page count |
+| `currentPage` | `int` | Active page |
+| `cashedCurrentPage` / `cashedCurrentGroupPage` / `cashedCurrentAllPage` | `int` | Remembered page positions |
+
+[src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:274-286]
+
+Preview state: `previewTransform` (anchor), `cachedPreviews` (`Dictionary<Barcode, Avatar>`), `previewAvatar`, `isBodyMall`, plus `lights`/`lightMats`/`arrow` arrays. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:304]
+
+Public methods a code mod can call:
+
+| Method | Effect |
+|---|---|
+| `SwitchTab(int tab)` | Switch page/tab |
+| `NextPage()` / `PrevPage()` | Page navigation |
+| `SelectItem(int idx)` | Select a list item and update preview/details |
+| `ConfirmSelection()` | Commit the selected avatar |
+| `SelectSlot(int i)` | Select a slot button |
+| `StatsDetailButton(int idx)` | Toggle stats detail |
+| `BackButton()` | Leave group/subpage |
+| `BodyLogSet()` / `DisconnectBodyLog(bool inHand = false)` | Body-log interaction |
+| `Activate()` / `Deactivate()` | Panel lifecycle overrides |
+| `PopulateMenuAsync()` | Rebuild from warehouse |
+
+[src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:361-426]
+
+`ConfirmSelection` is the only public “commit” entry. Its native body is not visible; based on the field names it writes the selected crate to the save/current avatar and calls the private `SwapAvatar(AvatarCrate)`. `[INFERENCE]` Do not call the private `SwapAvatar`/`SwapReflectionAvatar` directly; call `RigManager.SwapAvatarCrate` for an explicit swap.
+
+The panel keeps a static `PlayerUnlocks u` and uses unlock/redaction filters. `PlayerUnlocks` exposes `UnlockCountForBarcode(Barcode)`, `IncrementUnlockForBarcode(Barcode)`, and `ClearUnlockForBarcode(Barcode)`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/UI/AvatarsPanelView.cs:339] [game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.SaveData.PlayerUnlocks]
+
+**Tag and page behavior.** The panel's data model is clear: tags come from `crate.Tags`, groups are a dictionary, and pages are index ranges with cached positions. Real installed content shows both tagged and untagged avatars: across all 88 installed pallets (83 schema-v2 `*.pallet.json` + five schema-v1 `pallet.json`), 41 contain avatar crates; 154 avatar crates total (146 in the 83 v2 pallets); 82 of 154 crates carry at least one tag (top tags: `nitwit` 39, `Team Fortress 2` 39, `Half-Life` 18, `MGRR` 14); the remaining 72 are untagged, so tagged and untagged avatars are both well represented in the unfiltered list. [local: Mods/*.pallet.json, measured 2026-12-11]
+
+### 5.2 Body log and hub
+
+`PullCordDevice` (the body log) is the physical selection device:
+
+| Member | Type | Meaning |
+|---|---|---|
+| `apv` | `AvatarsPanelView` | Linked panel |
+| `avatarCrateRefs` | `AvatarCrateReference[]` | Hologram carousel |
+| `avatarIndex` / `lastAvatarIndex` | `int` (private) | Carousel position |
+| `bodyLogEnabled` | `bool` (setter only) | Enable/disable interaction |
+| `bodyLogFirstUse` | `bool` | First-use animation |
+| `ForceAvatarChange(AvatarCrateReference avatarRef, int stopIndex = -1)` | `void` | Public force-change with animation |
+| `AddAvatarToPCD(Transform addPosition, SpawnableCrate addCrate)` | `void` | Public add-to-carousel |
+
+[src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/PullCordDevice.cs:464] [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/PullCordDevice.cs:616] [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/PullCordDevice.cs:848]
+
+`ForceAvatarChange` is the cleanest built-in way to force the local player onto an avatar with the body-log animation. It does not save the selection by itself; `ForceAvatar`'s legacy `saveAvatar` field suggests an older path did. `[INFERENCE]`
+
+`HubModule_AvatarSelect` is intentionally tiny: `public UnityEvent onConfirm` and `public void CONFIRM()`. Wire the UnityEvent in the scene; do not expect a C# API to select an avatar. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/HubModule_AvatarSelect.cs:9]
+
+`AvatarConsoleCommand` is the built-in console command **`avatar`**: `[ConsoleCommand("__builtin", "avatar", "Switch into avatar")]`. Use it for manual testing, not as a stable mod API. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/Console/AvatarConsoleCommand.cs:7]
+
+### 5.3 BoneLib integration
+
+BoneLib does not add a separate avatar manager. It exposes shortcuts:
+
+| Member | Signature | Meaning |
+|---|---|---|
+| `Player.RigManager` | `static RigManager` | Current player rig |
+| `Player.Avatar` | `static Avatar => RigManager.avatar` | Current live body |
+| `Hooking.OnSwitchAvatarPrefix` | `event Action<Avatar>` | Before a swap |
+| `Hooking.OnSwitchAvatarPostfix` | `event Action<Avatar>` | After a swap |
+| `CommonBarcodes.Avatars.*` | `const string` | Stock avatar barcodes |
+| `CommonBarcodes.Avatars.All` | `static readonly List<string>` | All stock barcodes |
+
+[game: BoneLib.dll › BoneLib.Player] [game: BoneLib.dll › BoneLib.Hooking] [game: BoneLib.dll › BoneLib.CommonBarcodes+Avatars]
+
+Stock constants include `Jimmy = "SLZ.BONELAB.Content.Avatar.CharJimmy"`, `FordBW`, `FordBL`, `Nullbody`, `Heavy`, `Fast`, `Short`, `Tall`, `Strong`, `Light`, `PeasantFemaleA/B/C`, `PeasantMaleA/B/C`, `Skeleton`, `SecurityGuard`, `DuckSeasonDog`, `PolyBlank`, and `PolyDebugger`. Use these for a guaranteed-present fallback instead of hardcoding user mod barcodes. [game: BoneLib.dll › BoneLib.CommonBarcodes+Avatars]
+
+`Hooking.OnSwitchAvatarPostfix` is the right place to react to any swap (menu, body log, Fusion, script). It is an `Action<Avatar>`, so re-read `Player.RigManager.AvatarCrate` for the barcode. [game: BoneLib.dll › BoneLib.Hooking]
+
+### 5.4 Custom BoneMenu page
+
+BoneMenu is the safe place for a “select avatar by barcode” page. It cannot draw in the world and it does not replace `AvatarsPanelView`; it is a C# settings/spawn menu. Full BoneMenu behavior is in [30-ui-and-bonemenu.md].
+
+```csharp
+using BoneLib.BoneMenu;
+using BoneLib;
+using Il2CppSLZ.Marrow;
+using MelonLoader;
+using UnityEngine;
+
+// Compile-shaped; call Build once after BoneLib is initialized.
+internal static class AvatarMenu
+{
+    internal static void Build(Page root)
+    {
+        Page page = root.CreatePage("Avatars", Color.cyan);
+        foreach (string barcode in CommonBarcodes.Avatars.All)
+        {
+            string captured = barcode;
+            page.CreateFunction(captured, Color.white,
+                () => AvatarOps.Swap(captured));
+        }
+    }
+}
+
+internal static class AvatarOps
+{
+    internal static void Swap(string barcode)
+    {
+        RigManager rm = Player.RigManager;
+        if (rm == null) return;
+        System.Action<bool> callback = success => MelonLogger.Msg($"avatar swap: {success}");
+        rm.SwapAvatarCrate(new Il2CppSLZ.Marrow.Warehouse.Barcode(barcode), false, callback);
+    }
+}
+```
+
+BoneMenu page/element creation rules and the “`Value` setter does not invoke your callback” trap are documented in [30-ui-and-bonemenu.md] §5.
+
+## 6. Avatar gameplay props and level devices
+
+### 6.1 `AvatarGun`
+
+`AvatarGun : MonoBehaviour` is the avatar blaster. Public serialized fields: `triggerGrip` (`Grip`), `firePoint` (`Transform`), `selectorKnob` (`GameObject`), `playerLayerMask` (`LayerMask`), `avatarCrates` (`AvatarCrateReference[]`), `laser`, `fireSFX`, `misfireSFX`, `modeSFX`, `collisionLayers`, `effectiveRange`. Private state includes `initialAvatar`, `lastAvatar`, `avatarIndex`, `choice`, `rigManager`, `defaultFavoriteAvatarsBarcodes`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/AvatarGun.cs:83-124]
+
+All behavior is private: `OnTriggerGripAttached/Detached/Update`, `LoadFavoriteAvatars`, `SwapAvatar(AvatarCrateReference, RigManager)`, `PlayParticles`, `GetVolumeSurface`. You cannot call `SwapAvatar` from a mod; a custom avatar gun must do its own raycast and call `RigManager.SwapAvatarCrate`.
+
+### 6.2 `AvatarDice`
+
+`AvatarDice : MonoBehaviour` has `dice` (`Dice`), `avatars` (`List<AvatarCrateReference>`), `useOverrideFirstAvatar`, `firstAvatar`, `OnHandAttach` (`UnityEvent`); private `rigManager`, `interactableHost`, `firstRoll`, and `ActiveRoll`/`DiceResult`/`ChangeAvatar` coroutines. It selects a random entry from `avatars` and swaps the local rig. `[INFERENCE]` from the coroutine names. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/AvatarDice.cs:120-136]
+
+### 6.3 `RandomAvatar`
+
+`RandomAvatar : MonoBehaviour` has `public RigManager rm`, `public AvatarCrateReference[] avatarCrates`, `public void RANDOMAVATAR()`, and private `UniTaskVoid SwapAvatar(AvatarCrate)`. It is the simplest reusable randomizer. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/RandomAvatar.cs:48]
+
+### 6.4 `AvatarPedestal` and gacha
+
+`AvatarPedestal : MonoBehaviour` has `selectedCrate` (`GenericCrateReference`), `gacha` (`GachaCapsule`), `dome`, `lightGlow`, `domeBlip`, private `called`, and public `Awake()`, `UNLOCKAVATAR()`, `IEnumerator DestroyDome()`. It unlocks an avatar crate; it is not a simple “select this avatar” pedestal. `[INFERENCE]` from `UNLOCKAVATAR`/`gacha`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/AvatarPedestal.cs:79]
+
+`BonelabAvatarLevelGameControl : BonelabInternalGameControl` drives the avatar-gacha level: private `nextButton`, `startExtraButtons`, `endExtraButtons`, `unlockCrate` (`GenericCrateReference`), `avatarGacha` (`CrateSpawner`), `waitForObjectiveComplete`, `placeAvatarGachaOnStart`; public `Start`, `ObjectiveComplete`, `GachaPopped`, `DoLevelComplete`; protected `LevelSetup`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/BonelabAvatarLevelGameControl.cs:7]
+
+### 6.5 Level override and NPC/spawnable avatars
+
+`PlayerAvatarDecorator` is the supported level-forced avatar. Set `overrideAvatar` to an `AvatarCrateReference` and `preventSwap` to true; it reacts on spawn/level load. `OnSpawn`/`OnDespawn`/`OnLevelLoad`/`SwapAvatar` exist in the runtime wrapper; the older dummy marks some private, so treat direct calls as version-sensitive. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/PlayerAvatarDecorator.cs:11]
+
+`AvatarDecorator : SpawnDecorator` has an `AvatarCrateReference _avatarCrate` and `OnSpawn(GameObject go)`. It is the content-side way to give a spawned prefab an avatar; it runs through the spawn decorator pipeline, not `RigManager.SwapAvatarCrate`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/AvatarDecorator.cs:7] [game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.AvatarDecorator]
+
+For NPCs, the current game uses a normal `SLZ.VRMK.Avatar` on the NPC art hierarchy; there is no live `NpcAvatar` type in the current assemblies. The old `NpcAvatar` component (rigidbodies, configurable joints, capsule/mesh colliders, `CylinderGrip`s, `SetAvatar`, `MountPuppetMuscle`) is a pre-Marrow/PuppetMaster relic. Current NPC authoring is in [18-npc-creation.md]; do not build against `NpcAvatar`. [src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/SLZ/VRMK/NpcAvatar.cs:6]
+
+`ForceAvatar` (`public RigManager rm`, `public AvatarCrate avatarCrate`, `public bool saveAvatar`, `FORCEAVATAR()`) is Extended-only and absent from the live assembly. Use `PullCordDevice.ForceAvatarChange`, `PlayerAvatarDecorator`, or a direct `SwapAvatarCrate` instead. [src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/ForceAvatar.cs:12]
+
+`AvatarProxyMap : BoneProxyMap<AvatarProxy, Avatar>` in `SLZ.Mods` is a proxy-generation artifact, also absent from the live game. Do not reference it in a code mod. [src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/AvatarProxyMap.cs:8]
+
+## 7. Recipes
+
+All snippets are compile-shaped against the named assemblies; none were compiled or run in this environment. Add the appropriate `UserLibs` references (`Il2CppSLZ.Marrow.dll`, `Assembly-CSharp.dll`, `BoneLib.dll`, `LabFusion.dll`).
+
+### 7.1 Query and select by barcode
+
+```csharp
+using BoneLib;
+using Il2CppSLZ.Marrow.Warehouse;
+using MelonLoader;
+
+static bool TrySelect(string barcode)
+{
+    if (Player.RigManager == null || !Barcode.IsValidString(barcode)) return false;
+    if (!AssetWarehouse.Instance.TryGetCrate(new Barcode(barcode), out AvatarCrate crate)) return false;
+    System.Action<bool> callback = success => MelonLogger.Msg($"swap {crate.Title}: {success}");
+    Player.RigManager.SwapAvatarCrate(crate.Barcode, false, callback);
+    return true;
+}
+```
+
+`TryGetCrate<T>` verifies the barcode is an `AvatarCrate`, not a spawnable/level. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AssetWarehouse.cs:352]
+
+### 7.2 Safe swap with fallback
+
+```csharp
+using BoneLib;
+using Il2CppSLZ.Marrow;
+using Il2CppSLZ.Marrow.Warehouse;
+
+internal static class SafeAvatarSwap
+{
+    internal static void Swap(string barcode, string fallback = CommonBarcodes.Avatars.Jimmy)
+    {
+        RigManager rm = Player.RigManager;
+        if (rm == null) return;
+        System.Action<bool> onSwapped = success =>
+        {
+            if (!success)
+                rm.SwapAvatarCrate(new Barcode(fallback), false, null);
+        };
+        rm.SwapAvatarCrate(new Barcode(barcode), false, onSwapped);
+    }
+}
+```
+
+The fallback barcode must exist; stock constants are the safest choice. The callback parameter is `Il2CppSystem.Action<bool>` (bind a `System.Action<bool>` first), but whether the native method always invokes it is `[UNVERIFIED]`; add your own coroutine/UniTask timeout if the swap gates progress.
+
+### 7.3 Force an avatar in a level
+
+Scene route: add `PlayerAvatarDecorator` next to the `PlayerMarker`, set `overrideAvatar` to the crate reference, and set `preventSwap` if the player must not change it. Both are public fields; the methods are version-sensitive.
+
+```csharp
+using BoneLib;
+using Il2CppSLZ.Bonelab;
+using Il2CppSLZ.Marrow.Warehouse;
+
+static void Apply(PlayerAvatarDecorator decorator, string barcode)
+{
+    decorator.overrideAvatar = new AvatarCrateReference(barcode);
+    decorator.preventSwap = true;
+}
+```
+
+Immediate code route after level load:
+
+```csharp
+Hooking.OnLevelLoaded += _ =>
+{
+    if (Player.RigManager != null)
+        Player.RigManager.SwapAvatarCrate(new Barcode("Author.Pallet.Avatar.Name"), false, null);
+};
+```
+
+`OnLevelLoaded` is `Action<LevelInfo>`; the lambda parameter can be discarded. [game: BoneLib.dll › BoneLib.Hooking]
+
+### 7.4 Random avatar
+
+```csharp
+using System.Collections.Generic;
+using BoneLib;
+using Il2CppSLZ.Marrow;
+using Il2CppSLZ.Marrow.Warehouse;
+using UnityEngine;
+
+static void PickRandom()
+{
+    List<AvatarCrate> crates = AssetWarehouse.Instance.GetCrates<AvatarCrate>();
+    if (Player.RigManager == null || crates == null || crates.Count == 0) return;
+    Player.RigManager.SwapAvatarCrate(crates[Random.Range(0, crates.Count)].Barcode, false, null);
+}
+```
+
+`GetCrates<T>(ICrateFilter<T> filter = null)` returns a new `List<T>`; pass a filter to exclude redacted/locked crates. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AssetWarehouse.cs:1055]
+
+### 7.5 Custom avatar gun
+
+```csharp
+using BoneLib;
+using Il2CppSLZ.Marrow;
+using Il2CppSLZ.Marrow.Warehouse;
+using UnityEngine;
+
+static void Fire(Transform muzzle, float range, LayerMask playerMask, string barcode)
+{
+    if (!Physics.Raycast(muzzle.position, muzzle.forward, out RaycastHit hit, range, playerMask)) return;
+    RigManager target = hit.collider.GetComponentInParent<RigManager>();
+    if (target != null && target != Player.RigManager)
+        target.SwapAvatarCrate(new Barcode(barcode), false, null);
+}
+```
+
+This mirrors the shipped `AvatarGun`'s public field set (`playerLayerMask`, `effectiveRange`, `avatarCrates`) without touching its private `SwapAvatar`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/AvatarGun.cs:89]
+
+### 7.6 Custom avatar pedestal
+
+A “select this avatar” pedestal calls `SwapAvatarCrate`; an “unlock this avatar” pedestal uses `PlayerUnlocks`.
+
+```csharp
+using Il2CppSLZ.Marrow.Warehouse;
+
+static void Use(AvatarCrateReference avatar)
+{
+    if (avatar == null || avatar.Crate == null) return;
+    // Optional: PlayerUnlocks.IncrementUnlockForBarcode(avatar.Barcode)
+    BoneLib.Player.RigManager.SwapAvatarCrate(avatar.Barcode, false, null);
+}
+```
+
+`AvatarPedestal.UNLOCKAVATAR()` is the built-in unlock animation path; `selectedCrate` is a `GenericCrateReference`, not an `AvatarCrateReference`. [src: ext/Marrow-ExtendedSDK-Labworks/Scripts/Assembly-CSharp/SLZ/Bonelab/AvatarPedestal.cs:79]
+
+### 7.7 Assign an avatar to a spawned NPC
+
+Use an `AvatarDecorator` on the spawner/prefab rather than replacing the `Avatar` component at runtime. The decorator receives the spawned `GameObject` in `OnSpawn` and applies `_avatarCrate`. [game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.AvatarDecorator]
+
+If you already have an NPC instance and must replace its body, the safe approach is to load the crate asset, instantiate it under the NPC's art root, and keep the NPC's physics/animator hierarchy intact; do not copy rigidbodies/colliders from the avatar prefab. This is consistent with the NPC authoring split in [18-npc-creation.md] but the exact rebind is `[UNVERIFIED]` for arbitrary NPCs.
+
+### 7.8 Read the current avatar identity
+
+```csharp
+using BoneLib;
+using Il2CppSLZ.Marrow;
+using Il2CppSLZ.Marrow.Warehouse;
+
+static string CurrentAvatarBarcode()
+{
+    RigManager rm = Player.RigManager;
+    if (rm == null) return null;
+    AvatarCrateReference reference = rm.AvatarCrate;
+    return reference != null ? reference.Barcode.ID : null;
+}
+```
+
+`RigManager.AvatarCrate` is public; `avatarID` also exists but prefer the crate barcode. LabFusion's `RigData.GetAvatarBarcode()` does exactly this. [game: LabFusion.dll 1.14.3 › LabFusion.Data.RigData.GetAvatarBarcode]
+
+### 7.9 Fusion: override the local avatar
+
+```csharp
+using LabFusion.Player;
+
+// null clears the override and restores the stored avatar.
+LocalAvatar.AvatarOverride = "Author.Pallet.Avatar.Name";
+```
+
+`LocalAvatar.AvatarOverride` stores the previous barcode in `_storedAvatar`, calls `RefreshAvatar`, and restores the stored avatar when set back to null. `LocalAvatar.AvatarBarcode`, `AvatarHeight`, and `AvatarMass` are read-only snapshots. [game: LabFusion.dll 1.14.3 › LabFusion.Player.LocalAvatar]
+
+## 8. LabFusion multiplayer avatar sync
+
+### 8.1 Local side
+
+`LocalAvatar` is static and tracks the local player:
+
+| Member | Type | Meaning |
+|---|---|---|
+| `AvatarBarcode` | `string?` get | Last applied barcode |
+| `AvatarHeight` | `float` get | Default `1.76f`; updated from `avatar.height` |
+| `AvatarMass` | `float` get | Default `84f`; updated from `avatar.massTotal` |
+| `AvatarOverride` | `string?` get/set | Force local barcode; null restores |
+| `HeightOverride` | `float?` get/set | Scale override; triggers `RefreshAvatar` |
+| `OnAvatarChanged` | `event PlayerAvatarDelegate` | Local avatar changed |
+
+[game: LabFusion.dll 1.14.3 › LabFusion.Player.LocalAvatar]
+
+On change, `OnCheckAvatar` builds `SerializedAvatarStats`, stores `RigData.RigAvatarStats`/`RigAvatarId`, sends `PlayerSender.SendPlayerAvatar(stats, barcode)`, updates Fusion metadata (`AvatarTitle`, `AvatarModID`), then applies override/permission/height logic. [game: LabFusion.dll 1.14.3 › LabFusion.Player.LocalAvatar.OnCheckAvatar]
+
+Permission/override: if `AvatarOverride` is set and the current barcode differs, swap to the override; if `CheckAvatarPrivileges` fails, swap to `MarrowGameReferences.CalibrationAvatarReference`. `CheckAvatarPrivileges` allows null crates and Marrow-game pallets, otherwise compares the local permission level against `LobbyInfoManager.LobbyInfo.CustomAvatars`. `ProcessHeightOverride` clamps to `LobbyInfoManager.LobbyInfo.MaxAvatarHeight` (2–30 m) when connected, otherwise uses `HeightOverride`. [game: LabFusion.dll 1.14.3 › LabFusion.Player.LocalAvatar.CheckAvatarPrivileges]
+
+### 8.2 Wire payload
+
+`PlayerRepAvatarData : INetSerializable` contains exactly:
+
+```csharp
+public SerializedAvatarStats Stats;
+public string Barcode;
+```
+
+`SerializedAvatarStats.Size` is `420`; it carries scale, all body Y/ellipse values, limb lengths, mass segments, and derived stats. `CopyTo(Avatar)` writes them onto a remote `Avatar`. [game: LabFusion.dll 1.14.3 › LabFusion.Network.PlayerRepAvatarData] [game: LabFusion.dll 1.14.3 › LabFusion.Data.SerializedAvatarStats]
+
+`PlayerRepAvatarMessage.OnHandleMessage` reads the data, applies blacklist fallback, resolves the sender's `NetworkPlayer`, and calls `player.AvatarSetter.SwapAvatar(data.Stats, barcode)`. [game: LabFusion.dll 1.14.3 › LabFusion.Network.PlayerRepAvatarMessage]
+
+### 8.3 Remote side: `RigAvatarSetter`
+
+`RigAvatarSetter` is per-`NetworkPlayer` and owns a `RigProgressBar` for downloads.
+
+| Member | Meaning |
+|---|---|
+| `AvatarStats` | Last received `SerializedAvatarStats` |
+| `AvatarBarcode` | Last requested barcode |
+| `ProgressBar` | Download progress UI |
+| `SwapAvatar(stats, barcode)` | Store stats/barcode, mark dirty, check install |
+| `Resolve(RigRefs references)` | If dirty, call `references.SwapAvatarCrate(barcode, OnSwapAvatar, OnPrepareAvatar)` |
+| `OnPrepareAvatar(barcode, avatar)` | Scale the instantiated avatar: normal avatars use `stats.localScale`; calibration uses `stats.height / CalibrationAvatarHeight` |
+| `OnSwapAvatar(bool success)` | On failure, swap to calibration avatar and invoke `OnAvatarChanged` |
+| `OnAvatarChanged` | Event after success/fallback |
+
+[game: LabFusion.dll 1.14.3 › LabFusion.Entities.RigAvatarSetter]
+
+Missing-crate handling: `CheckForInstall` tests `CrateFilterer.HasCrate<AvatarCrate>(new Barcode(barcode))`. If absent and `ClientSettings.Downloading.DownloadAvatars.Value` is true, it requests the mod from the owner (`NetworkModRequester.RequestAndInstallMod`) with `MaxFileSize` from `ClientSettings.Downloading.MaxFileSize`; success sets the avatar dirty again. If the download fails, it only logs a warning; the subsequent swap fails and falls back. [game: LabFusion.dll 1.14.3 › LabFusion.Entities.RigAvatarSetter.CheckForInstall]
+
+### 8.4 Client/server mismatch and visibility
+
+| Scenario | Behavior |
+|---|---|
+| Client has the avatar crate | `RigAvatarSetter.Resolve` swaps directly |
+| Client lacks the crate, downloads enabled | Requests mod from owner, reports progress, re-swaps on success |
+| Client lacks the crate, downloads disabled or download fails | `SwapAvatarCrate` fails → calibration avatar fallback |
+| Barcode blacklisted | `PlayerRepAvatarMessage` replaces it with `MarrowGameReferences.CalibrationAvatarReference` before swap |
+| Client lacks permission for custom avatars | `LocalAvatar.CheckAvatarPrivileges` swaps local body to calibration |
+| Avatar exceeds lobby max height | `LocalAvatar.ProcessHeightOverride` rescales to `MaxAvatarHeight` |
+| Remote avatar is `RealHeptaAvatar` | `AvatarPatches.ValidateAvatar` returns false, so no stats are copied |
+
+[game: LabFusion.dll 1.14.3 › LabFusion.Network.PlayerRepAvatarMessage] [game: LabFusion.dll 1.14.3 › LabFusion.Patching.AvatarPatches]
+
+The host does not “own” a client's avatar choice: each client sends its own `PlayerRepAvatarData`, and every peer applies it to that sender's `NetworkPlayer`. A host without the crate uses the same download/fallback path.
+
+### 8.5 Cosmetics attached to avatars
+
+Fusion cosmetics are separate from the avatar body but indexed by avatar prefab markers:
+
+- `AvatarCosmeticPoint : MonoBehaviour` has `public Il2CppValueField<int> cosmeticPoint` and `[RegisterTypeInIl2Cpp]`.
+- `CosmeticRoot : MonoBehaviour` has `cosmeticPoint`, `hiddenInView`, `hiddenInShop`, `rawPrice`, `previewIcon`.
+- `CosmeticLoader.RequiredTags` is `{ "Fusion", "Cosmetic" }`; it loads `SpawnableCrate` content tagged accordingly.
+- `CosmeticItem : PointItem` keeps `Dictionary<RigManager, CosmeticInstance>` and applies `OnUpdateObjects`/`OnLateUpdate`.
+- `CosmeticInstance` stores `rigManager`, `avatar`, `accessory`, `itemPoint`, and mirror copies.
+- Avatar authors: place `AvatarCosmeticPoint` markers at attachment points and keep the index stable; cosmetics are positioned by `RigPoint`, not bone name. `[INFERENCE]` from `cosmeticPoint` + `CosmeticInstance.Update(RigPoint)`.
+
+[game: LabFusion.dll 1.14.3 › LabFusion.Marrow.Integration.AvatarCosmeticPoint] [game: LabFusion.dll 1.14.3 › LabFusion.SDK.Cosmetics.CosmeticItem]
+
+## 9. Failure table
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `NullReferenceException` calling `Player.RigManager` / `RigManager.Cache` | Swap attempted before the player rig exists (main menu, loading screen, level transition) | Gate on `Player.RigManager != null` and `Hooking.OnLevelLoaded`; do not swap in `OnInitializeMelon` |
+| `SwapAvatarCrate` returns false / callback `false` | Barcode invalid, crate absent, pallet not loaded, or asset is not an `AvatarCrate` | `Barcode.IsValidString` → `AssetWarehouse.Instance.TryGetCrate<AvatarCrate>` → check `crate.MainAsset` |
+| Swap accepted but body stays old | Swap is staged on `_avatarOnDeck`/`_avatarDirty`; reading `rm.avatar` in the same frame is too early | Await the `UniTask<bool>`, use the callback, or poll `rm.avatar`/`HasInitialAvatar` |
+| Callback never fires | Native coroutine faulted, object destroyed mid-load, or barcode path returned before callback | Validate first; add your own timeout/coroutine watchdog; check MelonLoader log for exceptions |
+| Avatar invisible after swap | URP-incompatible materials, missing `Avatar` component, wrong `mainAsset`, or shader pink | See [12-avatar-and-rig-authoring.md] §8; fix materials/prefab, repack |
+| Avatar visible but mismatched scale/proportions | Wrong crate variant, prefab root scale, or `RealHeptaAvatar` measurement copy | Use the intended size crate; do not copy `SerializedAvatarStats` onto `RealHeptaAvatar` |
+| Avatar menu has no mod avatars | `includeExternalAvatars` false, pallet failed to load, crate redacted, or panel populated before warehouse ready | Enable external avatars; hook `AssetWarehouse.OnReady`/`Hooking.OnWarehouseReady`; check log for pallet load errors |
+| Save selection not applied on level load | Level has `PlayerAvatarDecorator`/scene override, `loadAvatarFromSaveData` false, or the saved barcode no longer resolves | Check the decorator, `PlayerAvatarManager`, and `current_avatar`; fall back to `fallback_avatar` |
+| Fusion remote avatar falls back to calibration | Client lacks crate, downloads disabled/failed, blacklist, or no custom-avatar permission | Install the avatar mod on all peers or enable avatar downloads; check `ClientSettings.Downloading.DownloadAvatars` |
+| NPC avatar is in T-pose | Art `Animator`/`Avatar` not bound, NPC art hierarchy flattened, or legacy `NpcAvatar` used against a current build | Keep the NPC animation root; use a humanoid `Avatar` + current NPC prefab; see [18-npc-creation.md] |
+| Avatar preview crashes / blank | `SelectItem` index outside `avatarCrates`, null `previewTransform`, or stale `cachedPreviews` after pallet unload | Guard index/page bounds; clear/reload previews after pallet changes; do not call private `SwapAvatar` |
+| Mirror shows old avatar | Mirror has its own `_reflection`/`_cachedReflections`; panel uses `SwapReflectionAvatar` separately | Refresh mirrors explicitly or wait for the panel's mirror pass |
+
+## Gotchas
+
+- `RigManager.avatar` has a **private setter**; only `SwapAvatarCrate`, `SwapAvatar`, or the native swap path can change it. Do not try `rm.avatar = ...`.
+- `RigManager.AvatarCrate` is data, not an action. Assigning it does not load or instantiate an avatar.
+- `SwapAvatar(Avatar)` bypasses crate resolution and (per Fusion's manual path) does not update `AvatarCrate` or fire `onAvatarSwapped`. Use `SwapAvatarCrate` unless you are deliberately reimplementing the swap.
+- `AvatarCrateReference.Crate` is null when `AssetWarehouse.ready` is false; always null-check. `Barcode.IsValidString` is syntax/size only (`.` separator, max 120 chars), not an existence check. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Barcode.cs:139]
+- Fusion's `SerializedAvatarStats` is 420 bytes of body measurements, not the mesh; a remote avatar still needs the actual crate/assets. Fusion skips `RealHeptaAvatar` when copying stats, deliberately.
+
+## Verification notes
+
+- `ilspycmd -l c` over all 165 `Il2CppAssemblies/*.dll` and grep for `Avatar`, `RigManager`, `NpcAvatar`, `AvatarProxy`, `ForceAvatar`, `AvatarsPanelView`, `HubModule_Avatar` — confirmed which types exist in `Il2CppSLZ.Marrow.dll` / `Assembly-CSharp.dll`, and that `NpcAvatar`/`AvatarProxyMap`/`ForceAvatar` are absent from current game assemblies.
+- `ilspycmd -t` for the Marrow/VRMK, warehouse, UI, Bonelab, BoneLib, and LabFusion types named in §§1–8 — confirmed member names, types, visibility, `OnSwitchAvatarPrefix/Postfix`, stock barcodes, and Fusion's download/fallback logic.
+- `grep -n` over SDK 1.2.0 `AvatarCrate.cs`, `CrateReference.cs`, `AssetWarehouse.cs`, `Crate.cs`, `GameObjectCrate.cs`, `Barcode.cs`; `nl -ba` over Extended dummies for `RigManager`, `PlayerAvatarManager`, `AvatarsPanelView`, `AvatarGun`, `AvatarDice`, `AvatarPedestal`, `PullCordDevice`, `PlayerAvatarDecorator`, `PlayerSettings` — confirmed type chain, save keys, console command `avatar`, and private/public boundaries.
+- `jq` over all 88 installed pallet files (83 `*.pallet.json` + five `pallet.json`) — 41 pallets contain avatars, 154 crates (146 v2), tag counts measured; used only for the menu/tag observation, not for API claims.
+- Did not run Unity, did not launch BONELAB, did not execute any code mod, did not modify installed mods or game files.
+
+## Open questions
+
+- Exact native body of `RigManager.SwapAvatarCrate` and the meaning of `cache`: does it call `SwitchAvatar`, rebuild colliders/body state, read vs write `_avatarCache`, and always invoke the callback on failure? Only the signature, fields, and Fusion's public-API reimplementation are visible.
+- Whether `RigManager.SwapAvatar(Avatar)` fires events or updates `AvatarCrate` natively; Fusion's manual path assumes it does not.
+- Which build removed `NpcAvatar`/`ForceAvatar`/`AvatarProxyMap`; current 1.744.58126 lacks them, old Extended dumps have them. Quest-specific avatar limits and Android differences in `AvatarsPanelView`/`PlayerAvatarManager` were not inspected.
+- Whether `PlayerAvatarDecorator.SwapAvatar`/`OnLevelLoad` are public in the current build (interop says public, older dummy says private), and whether `AvatarPedestal.UNLOCKAVATAR` writes `PlayerUnlocks` or only plays the gacha animation.
+
+
+<!-- ===== 35-avatar-performance-and-case-studies.md ===== -->
+
+---
+title: Avatar performance and installed-avatar case studies
+applies_to: Marrow SDK 1.2.0 / 1.2.1, BONELAB 1.744.58126, installed PC avatar corpus 2026-12-11
+confidence: high for measured corpus metrics and SDK code; medium for runtime cost model (no device profiling)
+last_verified: 2026-12-11
+---
+
+# Avatar Performance and Installed-Avatar Case Studies
+
+This is the measurement-and-budget companion to `12-avatar-and-rig-authoring.md`, `33-avatar-modding-and-import.md`,
+and `34-avatar-runtime-and-selection.md`. Doc 12 owns the field tables and the editor validator; this doc owns
+what installed avatars actually weigh, how those numbers map to PC/Quest costs, and what to change before shipping.
+
+All corpus figures were measured read-only on **2026-12-11** from the installed pallets. No Unity Editor, game
+launch, headset, or GPU capture was used. Device FPS/memory is therefore **not measured** and is labelled
+`[INFERENCE]` throughout.
+
+## TL;DR
+
+- Current install: **88 pallets / 154 avatar crates / 152 distinct titles**, in **41 avatar-bearing pallets**.
+  This matches doc 17's 2026-12-10 pallet/crate count; this doc adds bundle-level metrics.
+- Those avatars ship **155 avatar bundles totalling 3,498.5 MiB** plus **155 preview bundles totalling 50.0 MiB**.
+  Avatar payload p50 = **6.3 MiB**, p90 = **50.0 MiB**, p99 = **361.9 MiB**, max = **376.4 MiB**.
+- Textures: **1,471 Texture2D**, **2,936 MiB** of block-compressed/mipmapped payload. 90.3% of bytes are
+  BC1/BC3/BC7; 9.7% are uncompressed (RGBA32/RGB24/ARGB32/RGB565). **43 textures are ≥4096 px**, 521 are ≥2048 px.
+- Meshes: **6.38 M vertices / 9.73 M triangles** across all Mesh objects (including every LOD and duplicate).
+  34 bundles exceed 100k tris, 9 exceed 200k, 4 exceed 300k.
+- Bones: max **1,166** (`Anime.Generic`), p90 = 255. **44 bundles have >128 bones, 15 >256, 2 >500**.
+- Blendshapes: **73/155 bundles have any**; 19 have >500, 5 have >1000, max **2,324**. Blendshape channels, not
+  polygons, explain the two worst bundle sizes: a 376.4 MiB bundle has 1,980 shapes and 574.9 MiB of serialized
+  mesh data for only 128,865 vertices (all LODs).
+- LODs are rare: **11/155 bundles (8 models)** contain a `LODGroup`. 92.9% ship only LOD0.
+- Colliders are not an avatar cost in this corpus: **2 avatars** contain 3 colliders total; all 154 crates serialize
+  zeroed `colliderBounds`.
+- 18 titles explicitly encode a size class (19 including descriptions). Scale variants are **full duplicate payloads**; one 4-size anime avatar
+  ships 4 × 7.37 MiB identical bundles at root scales 1.0 / 1.292 / 2.137 / 5.103.
+- There is **no Android-built avatar pallet installed**, so no Quest avatar measurement exists here. Treat Quest
+  numbers as budgets derived from doc 23's preset, not as observations.
+- Practical gate: a PC avatar that is ≤2k textures, ≤100k LOD0 tris, ≤128 bones, ≤8 materials and has one LOD1 is
+  unremarkable in this corpus. A Quest avatar at 4k textures + 300 bones + 1,000 blendshapes is not.
+
+## 1. Method and reproducibility
+
+### 1.1 Corpus location and scan scope
+
+Corpus root: `[local: <MODS>]` — 88 mod folders, 88 pallet JSONs
+(83 schema-v2 + 5 schema-v1), 180 directory entries including manifests. Only pallet folders are counted. The
+scan is read-only and does not load the game.
+
+Commands (from the repo root; the scanners live in `tools/` and read `BONELAB_MODS`, defaulting to `%USERPROFILE%\AppData\LocalLow\Stress Level Zero\BONELAB\Mods`; `pip install UnityPy==1.25.4`):
+
+```bat
+python tools/scan_avatars_perf.py > avatar_perf_scan.jsonl
+python tools/scan_avatar_textures.py > avatar_textures_scan.jsonl
+```
+
+Environment: Python 3.14, **UnityPy 1.25.4**. `scan_avatars_perf.py` walks every directory ending in
+`_avatars_assets_avatar` and loads each `*.bundle`; `scan_avatar_textures.py` repeats the walk for texture-level
+format/dimension accounting. Pallet JSON was parsed separately with `json`, including the v1 `types` table; UnityPy
+was not used for pallets.
+
+### 1.2 Metric definitions (units matter)
+
+Percentiles in this doc are nearest-rank (the sorted value at `ceil(p/100 × n)`); linear-interpolation implementations will differ at p75/p95/p99.
+
+| Metric | Definition in the scan | Units / caveat |
+|---|---|---|
+| `size_mib` | `os.path.getsize(bundle)` | MiB = 2^20 bytes; **LZ4-compressed on-disk** |
+| `tex_mib` | sum of `Texture2D.m_CompleteImageSize` | block-compressed texture payload **including mip chain** |
+| `mesh_mib` (case probes only) | sum of UnityPy `ObjectReader.byte_size` for `Mesh` | **serialized** mesh bytes before LZ4, includes blendshape channels |
+| `verts`, `tris` | all `Mesh` objects in the bundle | LOD0 + LOD1… + duplicates are **summed**; visible LOD0 is smaller |
+| `max_bones` | max `len(SkinnedMeshRenderer.m_Bones)` | per renderer, not unique skeleton bones |
+| `transforms` | count of `Transform` objects | proxy for hierarchy/bone count |
+| `blendshapes` | sum `len(Mesh.m_Shapes.shapes)` | shapes across every mesh; 192 shapes on 3 meshes = 576 |
+| `materials`, `shaders` | `Material` count and resolved shader names | unresolved external shaders are dropped from family counts |
+| `lod_groups` | count of `LODGroup` components | 0 or 1 in this corpus |
+| `colliders` | Box/Sphere/Capsule/MeshCollider count | avatar prefab only, not generated game colliders |
+
+Two systematic caveats:
+
+1. **Addressables dedup.** Packs using `deduped_assets_*` store meshes/materials/textures outside the avatar
+   bundle. `OskSir.HalfLifePack` is the extreme case: 10 of its 18 avatar bundles are 0.018–0.028 MiB dedup stubs with
+   zero meshes/textures, while eight are 1.28–25.88 MiB and several contain meshes/materials/textures; the pack's
+   `deduped_assets_texture2d` alone is 187.9 MiB. Aggregate payload is correct;
+   per-avatar attribution in dedup packs under-reports.
+2. **LOD summation.** A 4-LOD avatar's `tris` is the sum of all four levels. Section 6 gives per-level counts for
+   the LOD case studies. Never compare a summed LOD avatar against a no-LOD avatar without this correction.
+
+### 1.3 Pallet counts
+
+| Count | Value |
+|---|---|
+| Pallet JSON files | **88** (83 schema-v2 `*.pallet.json` + 5 schema-v1 `pallet.json`) |
+| Pallet folders with ≥1 avatar crate | **41** |
+| `crate-avatar#0` objects (v2) + `t:2` avatar crates (v1) | **154** |
+| Distinct avatar barcodes | **154** |
+| Distinct titles | **152** (two duplicate titles) |
+| Avatar bundle files | **155** (one more than crates) |
+| Preview bundle files | **155** |
+| SDK version stamp | 1.2.0 on 132 crates, 1.1.0 on 14 crates; 8 legacy crates (5 × 0.3.4-1649, 2 × 0.3.5-preview, 1 × 0.3.7-1748) |
+
+The one-bundle surplus is `Allie.AllieShinano`: 3 crates but 4 avatar bundles (`…tall`, `…tallest`, `…dm`, base).
+The legacy schema uses `t:2` avatar crates and `o:N` refs, so a glob for `*.pallet.json` alone silently drops 8
+avatars (SleepyTech 2, Cygdale 2, Lolcrab 1, doko 1, BasedRaiser 2). Orphan bundles still consume disk and are
+still loaded if the catalog references them, but are not reachable from the avatar menu.
+
+## 2. Corpus at a glance
+
+### 2.1 Size distribution
+
+| Statistic | MiB |
+|---|---|
+| Total avatar bundle bytes | **3,498.5** |
+| Total preview bundle bytes | **50.0** |
+| p50 | 6.3 |
+| p75 | 18.1 |
+| p90 | 50.0 |
+| p95 | 74.5 |
+| p99 | 361.9 |
+| max | 376.4 (`meat.ExtendedSdkStuff/neme1`) |
+
+18 bundles exceed 50 MiB; 5 exceed 100 MiB. Per-avatar **bundle size is dominated by blendshape channels**, not
+textures, in the worst cases (§2.3).
+
+### 2.2 Texture distribution
+
+| Statistic | Value |
+|---|---|
+| Texture2D objects | **1,471** |
+| Texture payload | **2,935.9 MiB** |
+| Textures ≥2048 px (either axis) | **521** |
+| Textures ≥4096 px | **43** |
+| Bundles with ≥1 uncompressed-format texture | **117/155** |
+| Uncompressed texture bytes (all sizes) | **286.1 MiB (9.7%)** |
+| BC1/BC3/BC7 bytes | **2,649.8 MiB (90.3%)** |
+
+Formats observed: DXT1 463, BC7 455, DXT5 254, RGB24 186, RGBA32 69, DXT1-crunched 27, DXT5-crunched 14,
+ARGB32 2, RGB565 1. Crunched variants are old-format leftovers and are decoded at load.
+
+The important split is not "compressed vs not" in count but in bytes. RGBA32 and RGB24 alone account for
+**281.4 MiB** of the 286.1 MiB uncompressed total; their largest instances are 2048² and 4096². `meat.cm3d220242/wakahimehitsukuver1.00` alone is
+**149.3 MiB** of uncompressed face/body/costume textures.
+
+### 2.3 Mesh, skeleton, blendshape, material counts
+
+| Metric | Sum | p50 | p90 | Max |
+|---|---|---|---|---|
+| Vertices (all meshes) | 6,379,244 | 21,588 | 123,380 | 261,282 |
+| Triangles (all meshes) | 9,733,078 | 29,556 | 181,529 | 334,147 |
+| SkinnedMeshRenderers | 1,192 | 4 | 20 | 28 |
+| Mesh submeshes | 1,575 | 7 | 20 | 81 |
+| Max bones/renderer | 21,307 | 90 | 255 | 1,166 |
+| Transforms | 27,689 | 126 | 327 | 1,517 |
+| Materials | 1,097 | 5 | 14 | 70 |
+| Blendshapes | 27,428 | 0 | 571 | 2,324 |
+| AnimationClips | 269 | 0 | 1 | 87 |
+| AudioClips | 1,534 | 0 | 36 | 49 |
+
+Threshold counts:
+
+| Threshold | Bundles |
+|---|---|
+| >100k triangles | 34 |
+| >200k triangles | 9 |
+| >300k triangles | 4 |
+| >128 bones | 44 |
+| >256 bones | 15 |
+| >500 bones | 2 |
+| >10 materials | 29 |
+| >20 materials | 4 |
+| any blendshapes | 73 |
+| >500 blendshapes | 19 |
+| >1,000 blendshapes | 5 |
+| any LODGroup | 11 |
+| any audio | 65 |
+
+### 2.4 Shader families
+
+Materials resolve to **24 distinct shader names**; the main families below are counted as avatar bundles (material slots in parentheses where they differ; an avatar can use several):
+
+| Family | Bundles / material slots | Notes |
+|---|---|---|
+| `SLZ/LitMAS/*` | 58 (+7 posespace) | SLZ's avatar-oriented lit shader; cheapest safe default |
+| `Universal Render Pipeline/Lit` | 32 | stock URP Lit; heavier keyword set |
+| `SLZ/SLZ Unlit` | 22 | unlit toon/flat parts |
+| `Universal Render Pipeline/Simple Lit` | 15 | cheap lit variant |
+| `Mabel/Toon/*` (incl. `Mabel/SLZ Toon`) | 12 bundles (26 materials) | third-party toon family, several transparent/clip modes |
+| `Mabel/LitMAS Plus/*` | 4 bundles (10 materials) | third-party LitMAS fork |
+| `Universal Render Pipeline/Complex Lit` | 4 | clear-coat style; expensive |
+| `Hidden/Poiyomi Pro` / `Hidden/lilToon*` | 4 / 2 | third-party toon shaders with hidden/local variant names |
+| unresolved external shader | 17 | shader lives in a dependency bundle or was stripped |
+
+This matters more on Quest than on PC: every distinct shader variant is a possible pipeline-state miss, and toon
+families often add transparent passes. 17 unresolved references are also the first place to look for pink/invisible
+materials after a broken dependency install.
+
+## 3. What actually costs what
+
+### 3.1 The three independent budgets
+
+Avatar cost is not one number. The corpus separates cleanly into:
+
+1. **Texture bandwidth/memory** — driven by pixels and format.
+2. **Geometry + skinning** — driven by vertices, submeshes, bones, and LOD coverage.
+3. **Blendshape memory/CPU** — driven by shape count × vertex count; invisible in triangle counts.
+
+The `meat.ExtendedSdkStuff/neme1` row is the proof: **376.4 MiB on disk**, only 11.4 MiB of textures, 173k summed
+triangles, 305 bones — and **574.9 MiB of serialized mesh** because 1,980 blendshapes are spread over 128,865
+vertices. `asleeponduty.SleepyTech/hk416` is the same pattern at smaller scale: 193.0 MiB on disk, 1.3 MiB of
+textures, 576 shapes (192 × 3 meshes), 288.4 MiB serialized mesh.
+
+### 3.2 Bundle bytes are not runtime bytes
+
+On-disk `.bundle` files are LZ4/LZ4HC-compressed Addressables bundles. An avatar's GPU texture footprint is
+`m_CompleteImageSize` (block data + mips) and its vertex-buffer footprint is roughly
+`vertices × (position+normal+tangent+UV+skin attributes)` — not the bundle size. Conversely, blendshape channels
+are serialized per shape and mostly stay in CPU memory when weights change. Do not quote bundle size as VRAM.
+
+`[INFERENCE]` A representative vertex with position (12 B), normal (12 B), tangent (16 B), one UV set (8 B), and
+4×bone weights+indices (16 B) is ~64 B; a 100k-vertex avatar is ~6.4 MiB of vertex data before index buffers.
+That is small next to a single 4096² RGBA32 texture (64 MiB + mips), which is why texture import settings dominate
+naive avatar memory.
+
+### 3.3 Menu and preview cost
+
+Every crate has a second generated artifact: `PreviewMesh` in the hidden `PreviewMesh` packed asset
+`[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:67-74]`. `GeneratePreviewMesh()` calls
+`MeshCroncher.CronchMesh(mainAsset, MaxLODLevel, quality)`; when `CustomQuality` is false, quality defaults to
+`0.5` `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:128-136]`
+`[src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:17]`.
+
+`MeshCroncher` does not just copy a mesh: it combines every `MeshFilter` and every `SkinnedMeshRenderer` under the
+prefab, bakes skinned meshes with `BakeMesh`, strips non-selected LOD levels, then simplifies each unique mesh with
+`UnityMeshSimplifier` at the requested quality `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Utilities/MeshCroncher.cs:22-24,80-99,285-315]`.
+That is an editor-time cost and also why preview meshes can be much lighter than the avatar.
+
+Measured preview payload: **155 bundles, 50.0 MiB total, p50 0.18 MiB, max 3.14 MiB** — about **1.4%** of the
+avatar payload. The SDK crate inspector exposes the exact preview/full triangle and vertex ratio
+`[src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CratePreview.cs:26-28,58-73]`, so authors can see what the preview
+mesh costs before packing.
+
+At runtime the avatar menu also keeps live preview state: `AvatarsPanelView.previewTransform`, `previewAvatar`, and
+`cachedPreviews` (`Dictionary<Barcode, Avatar>`) `[game: Assembly-CSharp.dll › Il2CppSLZ.UI.AvatarsPanelView]`.
+`[UNVERIFIED]` which code path instantiates full avatars versus preview meshes; the field types prove full `Avatar`
+objects are retained per browsed barcode, so menu residency grows with browsing, not just with the selected avatar.
+
+## 4. Performance model: PC vs Quest
+
+No FPS, GPU time, or PSS was measured. The table separates **measured static facts** from **budget guidance**
+derived from doc 23's Quest preset (`HDR off, MSAA 1, no shadows, 3 lights/object, no renderer features`) and
+Meta's published frame/memory limits.
+
+### 4.1 Draw calls and materials
+
+| Signal | Measured in corpus | Why it matters |
+|---|---|---|
+| Submeshes per avatar | p50 7, p90 20, max 81 | Every submesh with a distinct material is a draw submission; skinned meshes do not static-batch |
+| Materials per avatar | p50 5, p90 14, max 70 | 29 avatars >10, 4 >20 |
+| Distinct shader families | 7 resolved families + unresolved | Quest compiles per-variant; toon/transparent families add passes |
+| Renderers per avatar | p50 4 SMR, p90 20, max 28 | Each SMR is its own skinning dispatch |
+
+PC: SRP batcher makes repeated materials on the same shader cheap, but a **skinned** renderer still cannot be
+batched with another skinned renderer. Draw calls track submeshes × eyes unless the XR path uses single-pass
+instanced rendering. `[INFERENCE]` 20 submeshes is comfortable on PC and marginal on Quest once NPCs and level
+geometry are added.
+
+Quest: doc 23's review threshold is <150 batches/eye comfortable, >500 a red flag. An avatar at 20 submeshes is
+~13% of the comfortable budget for one character. A 70-material avatar is not shippable for Quest without merging.
+
+### 4.2 Texture memory and compression
+
+| Metric | Corpus fact |
+|---|---|
+| Texture bytes | 2,935.9 MiB (90.3% BC, 9.7% uncompressed) |
+| ≥4096 px textures | 43 |
+| Worst texture payload | 149.3 MiB (`wakahimehitsukuver1.00`) |
+| Worst compressed payload | 120.1 MiB (`vellechikon`/`vellechikonbig`, 28 textures) |
+| Worst uncompressed-heavy | 66.0 MiB in each Nekomata bundle (2048² RGBA32 diffuse + face) |
+
+PC uses BC1/BC3/BC7 (4–8 bpp). Quest uses ASTC (8 bpp at 4×4, 3.56 bpp at 6×6, 2 bpp at 8×8) and the SDK
+requires ASTC as the Android default `[src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/MarrowGenericValidationRules.cs:79-84]`;
+the bit-rate table is in `23-quest-build-performance.md` §6.2. Add ~33% for the full mip chain.
+
+`[INFERENCE]` A 2048² BC7 texture is ~5.3 MiB with mips; the same texture at ASTC 6×6 is ~1.9 MiB. Quest therefore
+rewards re-importing rather than shipping the PC block data. Uncompressed RGBA32 is 32 bpp on both platforms and
+is the one format that can blow the Quest texture-streaming budget (512 MB on Quest Performance, 1280 MB on the
+Quest 3 profile) from a single avatar.
+
+The packer also forces `isReadable = false` on non-package textures at pack time
+`[src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/TextureStreamTool.cs:288-295]`. Any avatar workflow that reads
+pixels at runtime (custom shaders, thumbnail generation) breaks after packing, independent of performance.
+
+### 4.3 Mesh, skinning, and bones
+
+Measured: p50 90 bones/renderer, p90 255, 44 bundles >128, 15 >256, 2 >500 (max 1,166 with 1,517 transforms).
+Quest's preset uses **4 skin weights** (doc 23 §4.1). More bones do not change the per-vertex weight count, but they
+do increase the bone matrix palette, hierarchy updates, and skinning bandwidth; a 1,166-bone avatar also means a
+1,517-object hierarchy to instantiate and cull.
+
+`[INFERENCE]` At 90–128 bones an avatar is unremarkable. At 300+ bones the skeleton itself is a measurable share
+of spawn and per-frame cost, and at 1,166 bones the avatar is larger than many NPC rigs. The shipped 1,166-bone
+avatar proves there is no hard engine rejection at that count, not that it is cheap.
+
+### 4.4 Blendshapes
+
+Unity keeps blendshape channel data alongside the mesh; weights only upload when they change. Memory is paid
+regardless. Corpus: 73 bundles have shapes, 19 >500, 5 >1,000, max 2,324. Two concrete sizes:
+
+| Avatar | Shapes | Serialized mesh | Vertices (all LODs) | Bundle |
+|---|---|---|---|---|
+| `meat.ExtendedSdkStuff/neme1` | 1,980 | 574.9 MiB | 128,865 | 376.4 MiB |
+| `Allie.AllieShinano/allieshinanodm` | 2,276 | 51.0 MiB | 80,597 | 27.9 MiB |
+| `asleeponduty.SleepyTech/hk416` | 576 | 288.4 MiB | 39,365 | 193.0 MiB |
+| `Anime.Generic/001` | 423 | 69.4 MiB | 57,900 | 55.9 MiB |
+
+`hk416` is the cleanest warning: 39k vertices is modest, but 192 shapes on each of three meshes produces a 193 MiB
+bundle and a 141.7 MiB `body` mesh. A face-only shape set on a 5k-vertex head is cheap; full-body corrective shapes
+on a 20k-vertex body are not.
+
+### 4.5 LOD coverage
+
+Only 11/155 bundles contain a `LODGroup`; 8 models total (Alrauna 6 bundles = 3 models × 2 scales, Allie 1, BetterBooths 1,
+Extended 3). Every other avatar renders LOD0 at every distance. Measured examples:
+
+| Avatar | LOD0 tris | LOD1 | LOD2 | LOD3 | LOD3/LOD0 |
+|---|---|---|---|---|---|
+| `Alrauna/alrahs` | 179,910 | 73,843 | 49,246 | 31,148 | 17% |
+| `Allie/allieshinanodm` | 65,162 | 29,323 | 16,290 | 6,600 | 10% |
+| `meat.ExtendedSdkStuff/neme1` | 83,614 | 54,348 | 35,325 | — | 42% (LOD2/LOD0) |
+| `meat.BetterBooths/optimizednanover1` | 69,260 | 39,963 | 17,035 | 9,071 | 13% |
+
+Alrauna's LOD1 is still 41% of LOD0, which is weak decimation; Allie's 4-level chain is the model to copy. Quest's
+LOD bias is 1 and max LOD level 0, so authored transitions are honored (doc 23 §5).
+
+### 4.6 Animator, audio, cloth, particles
+
+| Component | Corpus |
+|---|---|
+| Animator | **155/155** bundles (one per avatar prefab) |
+| AnimationClips | 269; 16 bundles; max 87 (`nanoshinanomeat`) |
+| AudioClips | 1,534; 65 bundles; max 49 (`soldierblu`/`soldierred`) |
+| Cloth / softbody | **0** |
+| ParticleSystem / Canvas / Camera | **0 / 0 / 0** |
+| Rigidbody | 1 (`gordonfreemanredux(hl2)` only) |
+
+Avatars in this corpus are pure skinned meshes + animator + audio. There is no cloth or softbody to profile, and
+no runtime particle cost. The audio cost is real but bounded: one sampled TF2 clip is `DecompressOnLoad`, 44.1 kHz,
+0.78 s. `[INFERENCE]` if all 36–49 voice clips decode on load, that is several MiB of PCM per avatar, multiplied by
+whatever the menu has cached.
+
+### 4.7 Load time and spawn hitch
+
+No load timings were captured. Static proxies that predict a hitch:
+
+- On-disk bundle size (p99 362 MiB, max 376 MiB) — LZ4 decompression and Addressables dependency resolution.
+- Serialized mesh bytes (max 575 MiB for `neme1`) — deserialization allocates before any frame renders.
+- Bone/hierarchy size (max 1,517 transforms) — instantiation and `Animator` binding.
+- `Avatar.PrecomputeAvatar(float eyeHeight)` / `RefreshBodyMeasurements()` / `UpdateBlender()` are the runtime
+  entry points that rebuild measurements and the body blender after a swap
+  `[game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.VRMK.Avatar]`.
+- `RigManager.SwapAvatarCrate(Barcode, bool cache = false, Action<bool>)` keeps an `_avatarCache`
+  (`SerializableDictionary<Barcode, Avatar>`) and an `_avatarOnDeck` field, so repeated swaps can avoid reloading
+  `[game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.Marrow.RigManager]`. The first swap and uncached swaps pay full load.
+
+`[UNVERIFIED]` Exact call order and whether `PrecomputeAvatar` runs on the main thread; the native method bodies are
+not visible in the interop assembly.
+
+## 5. Optimization recipes
+
+Every recipe lists **what to change**, **what to measure before/after**, and **why it matters here**. Thresholds are
+`[INFERENCE]` review guidance unless a measured corpus value is quoted.
+
+### 5.1 Texture diet (highest leverage)
+
+1. Budget by role, not by source resolution: face/eyes 2048², body 2048², hair 1024², clothing 1024², masks 256–512².
+   4096² only for a hero face that fills the screen.
+2. Import color as BC7 (PC) / ASTC 6×6 (Quest); normal maps BC5/ASTC; masks BC4/ASTC; **never RGBA32** for color.
+   The corpus has 281 MiB of ≥512 px uncompressed textures, including a 149.3 MiB avatar.
+3. Pack body+clothing into one atlas per shader family. This reduces both texture count and material count.
+4. Keep mipmaps and streaming **on**; the packer will strip `isReadable` anyway
+   `[src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/TextureStreamTool.cs:288-295]`.
+5. Measure: `Texture2D.m_CompleteImageSize` sum before/after; Unity Profiler `Texture Memory`/`TextureStreaming`
+   in a development build; OVR Metrics texture/fill counters on device.
+
+Expected: 4096² RGBA32 → 2048² BC7 is a **16×** byte reduction (64 MiB → 4 MiB before mips). `wakahime` alone
+would drop from 149 MiB to single-digit MiB.
+
+### 5.2 Blendshape diet
+
+1. Delete shapes that no BONELAB system drives (facial visemes, mocap shapes, unused ARKit/VRChat sets). A face
+   with 50 useful shapes does not need 300.
+2. Separate face/head meshes from body meshes so body deformation does not carry facial channels; doc 12 already
+   requires `headMeshes`/`bodyMeshes` separation for correct rendering.
+3. Cap full-body corrective shapes. 192 shapes × 20k vertices is the `hk416` failure mode; keep body shapes under
+   ~50 unless the avatar is facially driven.
+4. Measure: mesh serialized bytes and `m_Shapes.shapes` count per mesh; bundle size before/after; profiler
+   `Mesh`/`Animation` memory. A useful gate: if mesh serialized bytes exceed texture bytes by 2×, shapes are the cause.
+
+### 5.3 Geometry and LOD
+
+1. LOD0 target 30–80k tris for a player avatar; 100–150k only for a hero model. 34 bundles exceed 100k.
+2. Author 3 levels: LOD1 ≈ 50–60% tris, LOD2 ≈ 20–30%, LOD3 ≈ 8–12%. Copy Allie's chain (65k → 29k → 16k → 6.6k),
+   not Alrauna's shallow LOD1 (180k → 74k = 41%).
+3. Remove hidden faces under clothing/hair; merge submeshes that share a material.
+4. Do not rely on the crate `MaxLODLevel`/`PreviewMeshQuality` to fix gameplay LODs: those only affect the generated
+   preview mesh `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:47-58,128-136]`.
+5. Measure: summed vs LOD0-only triangles (the SDK crate inspector shows preview/full ratios
+   `[src: Scripts/SLZ.Marrow.Editor/SLZ.MarrowEditor/CratePreview.cs:58-73]`); Frame Debugger/Profiler `Batches`;
+   OVR Metrics vertices/GPU time.
+
+### 5.4 Bones and hierarchy
+
+1. Keep the humanoid set + fingers + 1–2 twist bones per limb. The corpus median is 90; 128 is a comfortable cap.
+2. Delete leaf/accessory bones that no skin weights reference; they inflate the 1,517-transform worst case.
+3. Re-target accessory meshes to nearby bones instead of adding a bone per prop.
+4. Measure: `SkinnedMeshRenderer.m_Bones` max, `Transform` count, spawn time, and profiler `Animators`/`Skinning`.
+
+### 5.5 Materials and submeshes
+
+1. Target ≤8 materials per avatar for PC, ≤4 for Quest. 29 avatars exceed 10; the max is 70.
+2. Merge by shader family; keep one transparent/clip material if possible (transparent toon passes are overdraw).
+3. Avoid `Universal Render Pipeline/Complex Lit` and per-part toon variants; prefer `SLZ/LitMAS` or a single toon
+   family. 17 unresolved shader references are an install-fragility signal too.
+4. Measure: material count, distinct shaders, `SetPass Calls`, Frame Debugger draw-call list.
+
+### 5.6 Scale variants and duplicate payloads
+
+The corpus ships scale as **separate full bundles** with different root `localScale`:
+
+| Pack | Bundles | Root scale | Payload |
+|---|---|---|---|
+| Mamehinata | 4 | 1.0 / 1.292 / 2.137 / 5.103 | 4 × 7.37 MiB |
+| Nekomata | 2 | 1.074 / 1.174 | 2 × 18.1 MiB |
+| Alrauna | 6 (3 models × 2) | 1.0 / 1.5 | 6 × 14–19 MiB |
+| Allie | 4 bundles / 3 crates | 1.0 / 1.15 / 1.25 / 1.25 | 12.4–27.9 MiB each |
+
+Recommendation: ship **one or two** meaningful sizes, not four near-identical ones (Nekomata's two sizes differ by
+~9% scale for double the disk). `Avatar.PrecomputeAvatar(float eyeHeight)` consumes an eye height derived from the
+avatar `[game: Il2CppSLZ.Marrow.dll › Il2CppSLZ.VRMK.Avatar]` `[INFERENCE]`, and separate crates remain the supported
+authoring model per doc 12; the optimization is to stop at the sizes players actually use.
+
+### 5.7 Quest profile
+
+The SDK validates ASTC only; it does not cap bones, texture size, materials, or LODs (doc 23 §1). A practical
+Quest profile `[INFERENCE]`:
+
+| Setting | Target |
+|---|---|
+| Texture format | ASTC 6×6 body/face, 8×8 props; no RGBA32/RGB24 |
+| Max texture | 2048² (4096² face only) |
+| LOD0 tris | ≤60k; require LOD1 at ≤50% and LOD2 at ≤25% |
+| Bones | ≤128; ≤4 weights |
+| Materials | ≤4–6; one shader family |
+| Blendshapes | ≤100 total; face-only |
+| Audio | stream long clips; cap decompressed voice sets |
+| Colliders | none on the visual mesh (avatar collision is game-side) |
+| Bundle | <100 MiB; ideally <30 MiB |
+
+Verify on device, not in Editor: doc 23 §7.3 lists the adb/Profiler/OVR Metrics workflow. At minimum capture
+`Batches`, `SetPass Calls`, triangles, GPU time, `TOTAL PSS`, and `TextureStreamingSummary` after 5–10 minutes.
+
+#### Before/after checklist
+
+| Measure | Before | Pass condition |
+|---|---|---|
+| Avatar bundle MiB | from `scan`/file size | <100 PC, <30 Quest |
+| Texture MiB | `m_CompleteImageSize` sum | <50 MiB |
+| Max texture dim | scan | ≤2048 (face 4096 max) |
+| LOD0 triangles | LODGroup/probe | ≤80k PC, ≤60k Quest |
+| LOD1 ratio | probe | ≤60% of LOD0 |
+| Bones | `m_Bones` | ≤128 |
+| Blendshapes | `m_Shapes.shapes` | ≤100 |
+| Materials | count | ≤8 PC, ≤4 Quest |
+| Preview mesh | crate inspector | ≤10% of LOD0 tris |
+| Spawn hitch | frame capture | no >1-frame stall on swap |
+
+## 6. Case studies
+
+Selected for coverage: shared-asset minimal, small modular, anime/high-bone, LOD-heavy, blendshape-heavy,
+multi-size, and "looks small but is heavy." All metrics are from the local files; no reputation claims.
+
+### 6.1 `OskSir.HalfLifePack` — shared-asset minimalism
+
+- 18 avatar crates; 10 dedup stubs **0.018–0.028 MiB**, eight real bundles **1.28–25.88 MiB** (60.4 MiB total); pack **1,254.7 MiB (1.225 GiB)**.
+- Example `gordonfreemanredux(hl2)`: 26 `SkinnedMeshRenderer`, **86 bones**, 141 transforms, 1 AudioClip, **0 meshes /
+  0 textures / 0 materials in the avatar bundle**, root scale 1.0.
+- Shared payload: `deduped_assets_texture2d` **187.9 MiB**, `deduped_assets_gameobject` **141.4 MiB**; 3,768 files
+  across 140 dedup folders corpus-wide.
+- Copy: one shared material/texture pool for a large character roster is the cheapest disk design in the corpus.
+- Avoid: a single missing dedup bundle breaks every avatar at once, and the avatar bundles are useless in isolation.
+  Attribution in per-avatar tools under-reports by orders of magnitude.
+
+### 6.2 `nitwit.TF2AvatarPack` — small and modular
+
+- 39 crates; avatar bundles **1.40–5.75 MiB** (median 3.66); `heavyblu` is 4.01 MiB.
+- `heavyblu`: 2 SMR, **5,049 verts**, 7,188 tris, **79 bones**, 123 transforms, 3 materials, **36 AudioClips**,
+  no LODGroup, DXT1/DXT5 textures (3.9 MiB, 1024–2048 px), shader `SLZ/LitMAS/LitMAS Standard`, root scale 1.0.
+- Copy: low poly count, few materials, one shader family, tiny bundle; ideal PC/Quest baseline shape.
+- Avoid: 36–49 audio clips per avatar (the sampled clip is `DecompressOnLoad`); a large roster multiplies decoded PCM. No LOD means LOD0 at
+  every distance, but LOD0 is only ~7k tris, so the omission is tolerable.
+
+### 6.3 `Anime.Generic/001` — high-bone anime avatar
+
+- 55.91 MiB bundle; **57,900 verts / 79,127 tris**; **1,166 bones**, **1,517 transforms**; 12 materials; 423 shapes.
+- Textures 26.7 MiB across 11 (2048² body/face, 1024² costume, etc.); preview bundle separate.
+- `Face` mesh: **53.0 MiB serialized for 4,915 vertices** — blendshape channels dominate the face, not geometry.
+- Root scale 1.3; no LOD.
+- Copy: efficient visible geometry for a stylized anime look; 79k tris is mid-corpus.
+- Avoid: 1,166 bones and 1,517 transforms. This is the corpus's bone-count outlier; spawn/skinning cost is paid even
+  when the avatar is idle. Also avoid 53 MiB of face shapes unless facial tracking is the point.
+
+### 6.4 `Alrauna.AlraunasAvatarsLite/alrahs` — proper LOD chain
+
+- 19.39 MiB bundle; 261,282 verts / 334,147 tris summed over **4 LOD levels**; 195 bones; 4 materials; 7 shapes.
+- LOD0 179,910 tris → LOD1 73,843 → LOD2 49,246 → LOD3 31,148.
+- Textures 12.7 MiB (7 textures, 4096×2048 body atlas); shader family `Mabel/Toon`; root scale 1.0.
+- Copy: 4-level LOD and only 4 materials for a 180k-tri character; the LOD1 still has 41% of LOD0, so decimation can
+  be more aggressive on hair/body.
+- Avoid: 4096 body texture for a non-hero avatar; LOD1 ratio is shallow.
+
+### 6.5 `Allie.AllieShinano/allieshinanodm` — best LOD + shape warning
+
+- 27.85 MiB bundle; **80,597 verts** summed; LOD0 65,162 → LOD1 29,323 → LOD2 16,290 → LOD3 6,600 tris.
+- 104 bones, 15 SMRs, 3 materials, **2,276 blendshapes** (second-largest; corpus max 2,324 in `meat.BetterBooths/optimizednanover1`), 27.2 MiB textures, root scale 1.25.
+- Serialized mesh **51.0 MiB**; body mesh 23.1 MiB for 9,988 verts.
+- Copy: 4-level, 10%-of-LOD0 chain; only 3 materials; compact skeleton.
+- Avoid: 2,276 shapes is the second-largest corpus count (max 2,324). The same pack ships four scale bundles (1.0/1.15/1.25/1.25) for three
+  crates; the extra 1.15 m bundle has no crate, and two 1.25 m variants exist (tallest vs DM outfit).
+
+### 6.6 `meat.ExtendedSdkStuff/neme1` — blendshape explosion
+
+- **376.44 MiB** bundle — largest in the corpus.
+- **128,865 verts / 173,287 tris** summed over 3 LODs; LOD0 83,614 → LOD1 54,348 → LOD2 35,325.
+- **305 bones**, 327 transforms, 16 SMRs, **2 materials**, **1,980 shapes**, 11.4 MiB textures, root scale 1.0.
+- Serialized mesh **574.9 MiB**; `Body` alone **203.0 MiB for 9,661 vertices**; LOD meshes 134.8/91.6 MiB.
+- Copy: 2 materials and a real 3-level LOD chain for a 300-bone stylized avatar.
+- Avoid: 1,980 full-body shapes. This is the single clearest case that "few polygons + small textures" does not mean
+  "small avatar." Any Quest build of this would need shape reduction first, before texture work.
+
+### 6.7 `asleeponduty.SleepyTech/hk416` — small textures, huge shapes
+
+- **193.01 MiB** bundle; 39,365 verts / 46,218 tris; **201 bones**; 11 materials; **576 shapes**; 1.3 MiB textures
+  (11 × 1024² DXT1/DXT5); no LOD; root scale 1.0.
+- Serialized mesh **288.4 MiB**: body 141.7 MiB, head 94.3 MiB, hair 52.4 MiB; each mesh has **192 shapes**.
+- Copy: texture discipline is excellent — 11 small DXT textures and a coherent 11-material set for a techwear look.
+- Avoid: 192 shapes on body + head + hair. Shrinking textures further would save almost nothing; deleting shapes is
+  the only meaningful optimization.
+
+### 6.8 `Lightmaxifrvr.Mamehinata` — multi-size duplication
+
+- 4 crates and 4 avatar bundles, each **7.37 MiB**; root scales **1.0 / 1.292 / 2.137 / 5.103**.
+- One bundle: 35,809 verts / 56,869 tris; 99 bones; 5 materials; 253 shapes; **45.7 MiB of texture data** across
+  4096² Item/Hair/Outfit + 2048² Body; no LOD; `SLZ/Anime`/toon family.
+- Copy: very small mesh payload and a compact 99-bone rig; good example of a low-cost base mesh.
+- Avoid: three 4096² textures on a small avatar, no LOD, and four near-identical scale bundles. The 5.103× "GIANT"
+  variant is the same geometry and textures but covers far more screen, so fill/overdraw scales with the room.
+
+### 6.9 Quest-readiness read of the corpus (no on-device test)
+
+No `Android/` pallet folder exists under Mods, so **none of these avatars was tested on Quest here**. `[INFERENCE]`
+ranking by static profile:
+
+| Avatar | Likely Quest status | Reason |
+|---|---|---|
+| TF2 `heavyblu` | closest | 7k tris, 79 bones, 3 materials, 4 MiB |
+| Alrauna `alrahs` | needs texture work | good LODs, but 195 bones and 4096 texture |
+| Allie `dm` | needs shape/LOD work | good LODs, 2,276 shapes |
+| Mamehinata | needs texture/LOD work | 3×4096 textures, no LOD |
+| `neme1`, `hk416` | not viable | 288–575 MiB serialized blendshape data |
+| `Anime.Generic/001` | not viable | 1,166 bones, 53 MiB face shapes |
+
+The block is not triangle count in most cases; it is texture bytes, blendshape memory, and bone/hierarchy size.
+
+## 7. Failure and performance signatures
+
+| Symptom | Static fingerprint in this corpus | Likely cause | Cross-link |
+|---|---|---|---|
+| Hitch or freeze on avatar swap | bundle 190–376 MiB; serialized mesh 288–575 MiB; 1,500+ transforms | LZ4 decompress + mesh/blendshape deserialization + `PrecomputeAvatar` | 34 §4.4 |
+| Long first load, okay afterwards | large bundle cached by `RigManager._avatarCache` after first swap | uncached Addressables load | 34 |
+| Memory pressure / lowmemorykiller on Quest | 149 MiB uncompressed textures; 2,324 shapes; 4k textures | texture bytes and shape channels exceed PSS/texture budget | 23 §7 |
+| Invisible or pink materials after install | 17 unresolved shader refs; Mabel/SLZ toon families | shader lives in missing dependency or stripped variant | 33, 24 |
+| Overdraw / fill cost | transparent toon + 28 textures + 5.1× scale | alpha passes and screen coverage, not triangles | 24 |
+| No LOD benefit at distance | 144/155 bundles lack `LODGroup` | no authored LODs; crate `MaxLODLevel` only affects preview | 12 §9.5 |
+| High draw calls with few polys | 70 materials / 81 submeshes | per-part materials and submeshes | 12, 23 §5 |
+| Face/hair-only avatar is huge | 53 MiB face mesh for 4,915 verts | blendshape channels on a dense head | 12 |
+| Menu stutter while browsing | `cachedPreviews` retains `Avatar` per barcode; preview bundles 50 MiB total | repeated preview instantiation/retention | 30 |
+| Audio memory creep after swaps | 36–49 clips per TF2 avatar; sampled clip is `DecompressOnLoad` | decoded PCM voice sets | 32 |
+| Duplicate disk use | 4 × 7.37 MiB identical Mamehinata bundles; 2 × 18.1 MiB Nekomata | scale variants packed as separate full assets | 12 §9.5 |
+| Avatar has no collision | all crates `colliderBounds` zero; 2 avatars only | colliders are game-generated, not authored per avatar | 12 |
+
+## 8. Review and release checklist
+
+Use this as a gate before packing a pallet. Every line has a measurement, not a vibe.
+
+- [ ] **Scale** — root prefab `localScale` is intentional (1.0 for normal); separate crates only for sizes players use;
+      eye height/eye bones validate in the Avatar inspector `[src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:530-590]`.
+- [ ] **Bones** — humanoid set complete; `wristLf`/`wristRt` assigned; no missing required bones
+      `[src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:545-590,594-603]`; max bones ≤128 (PC) / ≤128 (Quest).
+- [ ] **Body/head/hair arrays** — at least one `bodyMeshes`; face/hair separated so blendshapes stay off the body
+      `[src: Scripts/SLZ.Marrow.Editor/SLZ.VRMK/AvatarEditor.cs:607-625]`.
+- [ ] **Shaders** — one family, no unresolved refs, no `Complex Lit`; Quest build has the shader in the pallet or
+      the SLZ shader folder (`Assets/SLZShaders`); no runtime `renderer.material` clones.
+- [ ] **Textures** — ≤2048² body, ≤4096² face only; BC7/DXT5 or ASTC; zero RGBA32/RGB24 color; mips/streaming on;
+      total ≤50 MiB (PC) / ≤25 MiB (Quest).
+- [ ] **Geometry** — LOD0 ≤80k tris (PC) / ≤60k (Quest); LOD1 ≤60% and LOD2 ≤25%; no hidden faces; submeshes merged.
+- [ ] **Blendshapes** — audit every shape against a consumer; ≤100 total; face-only; mesh bytes not dominated by shapes.
+- [ ] **Materials** — ≤8 (PC) / ≤4 (Quest); one transparent material maximum.
+- [ ] **Colliders** — none on the visual hierarchy; `colliderBounds` zero unless the crate genuinely needs bounds;
+      avatar body collision is handled by the game, not by crate bounds `[INFERENCE]`.
+- [ ] **Preview** — inspector preview/full tri ratio ≤10%; preview mesh present in `packedAssets`; `PreviewMeshQuality`
+      left at default unless the preview is genuinely too heavy.
+- [ ] **Audio** — cap voice lines; prefer streaming/compressed for long clips; check decoded PCM for 30+ clips.
+- [ ] **Multiplayer** — avatar barcode sync only; no avatar-specific networked props; LabFusion does not patch
+      `Avatar`-parented entities (doc 25 §7.3). Test a swap while connected.
+- [ ] **Package size** — recount the pallet folder; check for orphan bundles and duplicate scale payloads.
+- [ ] **Licensing/attribution** — creator handle, source model license, texture/shader licenses recorded in the pallet
+      description; no ripped assets; follow the original model's redistribution terms.
+
+## 9. Gotchas
+
+- **Blendshape counts are per mesh and sum across the prefab.** `hk416`'s 576 = 192 shapes × 3 meshes; quoting 576
+  as "one mesh's shapes" overstates the per-mesh cost but correctly describes the avatar.
+- **`mesh_mib` is serialized bytes, not GPU memory.** It includes blendshape channels and is measured before LZ4;
+  a 575 MiB mesh can live in a 376 MiB bundle.
+- **`tex_mib` includes mips.** A 2048² BC7 texture is ~5.3 MiB, not 4 MiB.
+- **Summed triangles overcount LOD avatars.** Alrauna's 334k is 180k + 74k + 49k + 31k, not a 334k LOD0.
+- **Zero colliders is normal.** The game generates avatar collision; `_colliderBounds` is for crate preview/bounds,
+  and all 154 crates serialize zeros.
+- **`MaxLODLevel` is not a gameplay LOD switch.** It selects which authored LOD `MeshCroncher` bakes into the
+  preview mesh `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/GameObjectCrate.cs:47-58,128-136]`.
+- **Scale variants duplicate all assets.** Separate crates are required by the authoring model, but four sizes of
+  one anime avatar means four full payloads; choose sizes deliberately.
+- **Dedup packs make per-avatar scans lie.** `HalfLifePack` avatar bundles are 0.02 MiB; the real meshes/textures are
+  in `deduped_assets_*`.
+- **Crunched textures still exist.** DXT1/DXT5-crunched (41 textures) decode at load; prefer uncompressed BC7/BC3.
+- **A 4k texture is not automatically wrong, but on Quest it is.** 16 MiB BC7/64 MiB RGBA32 before mips for one map;
+  three of them exceed the avatar's entire sensible budget.
+
+## 10. Verification notes
+
+- Parsed all **88** pallets with Python `json` (83 schema-v2 `*.pallet.json` + 5 schema-v1 `pallet.json`, resolving
+  `t:2` through the v1 `types` table); counted **154** avatar crates, **152** distinct titles, **41** avatar-bearing
+  pallets, 132 SDK 1.2.0 + 14 SDK 1.1.0 + 8 legacy crates.
+- `python tools/scan_avatars_perf.py` loaded all **155** `*_avatars_assets_avatar/*.bundle`; 0 fatal errors. Per-bundle
+  metrics include size, texture count/bytes/formats/dims, mesh/vertex/triangle counts, max bones, transforms,
+  materials/shaders, blendshapes, animation/audio clips, LODGroups, colliders.
+- `python scan_avatar_textures.py` loaded the same 155 bundles and emitted all **1,471** textures with format,
+  dimensions, and `m_CompleteImageSize`; aggregate 2,935.9 MiB, 90.3% BC / 9.7% uncompressed.
+- `python` size pass over `*_avatars_assets_previewmesh`: 155 bundles, 50.0 MiB total, p50 0.18 MiB, max 3.14 MiB.
+- Case probes loaded 8 specific bundles with UnityPy and read `ObjectReader.byte_size`, `m_Shapes.shapes`,
+  `SkinnedMeshRenderer.m_Bones`, `LODGroup.m_LODs`, and the avatar MonoBehaviour typetree; per-LOD triangle counts
+  were computed from each `LODRenderer.renderer.m_Mesh`.
+- Root scales were read from the prefab Transform hierarchy via the Avatar MonoBehaviour typetree
+  (`wristLf` identifies the script). Mamehinata 1.0/1.292/2.137/5.103; Nekomata 1.074/1.174; Alrauna 1.0/1.5;
+  Allie 1.0/1.15/1.25/1.25.
+- Read SDK source: `GameObjectCrate.cs`, `MeshCroncher.cs`, `CratePreview.cs`, `AvatarEditor.cs`,
+  `MarrowGenericValidationRules.cs`, `TextureStreamTool.cs`.
+- Read game interop: `Il2CppSLZ.VRMK.Avatar` (`PrecomputeAvatar`, `RefreshBodyMeasurements`, `UpdateBlender`,
+  `ComputeMass`, `ComputeBaseStats`), `Il2CppSLZ.Marrow.RigManager` (`SwapAvatarCrate`, `_avatarCache`,
+  `_avatarOnDeck`), `Il2CppSLZ.UI.AvatarsPanelView` (`cachedPreviews`, `previewAvatar`, `previewTransform`).
+- Component census: 0 Cloth, 0 ParticleSystem, 0 Canvas, 1 Rigidbody; 155 Animators.
+- No Unity Editor, game launch, asset upload, or device measurement was performed. All Quest statements are
+  budget guidance from doc 23's preset and Meta's published limits.
+
+## 11. Open questions
+
+- Actual GPU frame time and VRAM delta of the 376 MiB `neme1` avatar on PC and Quest; only static bytes are known.
+- Whether `PrecomputeAvatar` and blendshape upload are main-thread costs at swap, and how much of the 575 MiB mesh
+  is resident after the swap.
+- How `AvatarsPanelView.cachedPreviews` evicts (or fails to evict) when browsing dozens of avatars; the dictionary
+  has no visible cap in the interop fields.
+- Whether the game deduplicates identical scale-variant assets at runtime or loads each bundle separately.
+- How Quest's ASTC re-import changes the measured bundles; no Android pallet is installed to compare.
+- Whether `SLZ/LitMAS`, `SLZ/Anime`, and `Mabel/Toon` have equivalent Quest fallbacks or stripped variants in a
+  given build; 17 unresolved shader references already show how fragile the dependency graph is.
 
 
 <!-- ===== 09-api-index/sdk-api-1.2.0.md ===== -->

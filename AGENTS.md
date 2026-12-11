@@ -15,7 +15,9 @@ You are an agent working on BONELAB content or code. This file tells you what to
 | Zones, circuits, fixtures, impact properties | `03-runtime-systems.md`, `13-level-authoring-deep.md` | — |
 | Inspect/understand pallet, manifest, catalog, bundle files | `10-file-formats-and-serialization.md` | Guessing at JSON schemas |
 | Game-side types, fields, spawn/player/weapon behavior | `11-game-runtime-internals.md` | Treating SDK facsimiles as runtime |
-| Build an avatar | `12-avatar-and-rig-authoring.md` | — |
+| Build an avatar | `12-avatar-and-rig-authoring.md`, `33-avatar-modding-and-import.md` | Treating an NPC rig as an `AvatarCrate` |
+| Avatar runtime, selection, save, multiplayer | `34-avatar-runtime-and-selection.md` | Assuming an `AvatarManager` exists |
+| Avatar performance, optimization, case studies | `35-avatar-performance-and-case-studies.md` | Guessing budgets instead of measuring |
 | Build a gun/NPC prefab in Extended | `05b-extended-weapon-authoring.md`, `18-npc-creation.md` | — |
 | Create/spawn NPCs, encounters, ragdolls | `18-npc-creation.md` | Using the gun guide's inferred NPC section alone |
 | Build custom props/items/spawnables | `19-custom-spawnables-items.md` | — |

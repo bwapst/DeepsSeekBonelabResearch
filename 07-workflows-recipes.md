@@ -73,6 +73,8 @@ The default scene includes lighting, light/reflection probes, baked volumetric f
 
 **Verification:** avatar appears in the in-game Avatars menu and renders (not invisible/T-pose).
 
+Deep dives: `33-avatar-modding-and-import.md` (import → crate → pack), `34-avatar-runtime-and-selection.md` (runtime/selection), `35-avatar-performance-and-case-studies.md` (performance).
+
 ## 5. Pack, install, and test a pallet
 
 1. Select the pallet → Inspector → `Pack Pallet` → `Pack for PC` (or Quest).

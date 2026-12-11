@@ -31,7 +31,9 @@ Marrow SDK 1.2.0/1.2.1, Marrow Backlot 1.2.0, community Extended Marrow SDK 1.2.
 | MelonLoader/BoneLib mod DLL | `06-code-modding-runtime.md`, `14-code-mod-recipes.md` |
 | Pallet/manifest/catalog/bundle internals | `10-file-formats-and-serialization.md` |
 | Game-side types, fields, spawn/player/weapon behavior | `11-game-runtime-internals.md` |
-| Avatar authoring | `12-avatar-and-rig-authoring.md` |
+| Avatar authoring / import / crate | `12-avatar-and-rig-authoring.md`, `33-avatar-modding-and-import.md` |
+| Avatar runtime, selection, save, multiplayer | `34-avatar-runtime-and-selection.md` |
+| Avatar performance, optimization, case studies | `35-avatar-performance-and-case-studies.md` |
 | SDK source navigation / compile boundaries | `16-sdk-source-tour.md` |
 | Real installed-mod case studies | `17-real-mod-case-studies.md` |
 | Failures and fixes | `08-pitfalls-troubleshooting.md` |

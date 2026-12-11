@@ -246,7 +246,7 @@ Only attempt this after Route A works and you have inspected a vanilla NPC. Manu
 
 ### 6.2 Source character
 
-Use a Marrow Avatar prefab (humanoid rig, body/head/hair meshes, wrists/eyes). The avatar does not need to be packed yet, but its bone names/axes must be stable. The visuals and the physics bodies are separate hierarchies; do not put colliders on the visible skinned mesh.
+Use a Marrow Avatar prefab (humanoid rig, body/head/hair meshes, wrists/eyes). The avatar does not need to be packed yet, but its bone names/axes must be stable. The visuals and the physics bodies are separate hierarchies; do not put colliders on the visible skinned mesh. Avatar authoring/runtime deep dives: `33-avatar-modding-and-import.md`, `34-avatar-runtime-and-selection.md`, `35-avatar-performance-and-case-studies.md`.
 
 ### 6.3 Build the physics rig
 

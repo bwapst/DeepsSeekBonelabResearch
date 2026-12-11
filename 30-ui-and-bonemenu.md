@@ -166,7 +166,9 @@ The full settings recipe is §6.2.
 
 `PopUpMenuView` fields: `radialPageView`, `itemSlotsPanelView`, `preferencesPanelView`, `spawnablesPanelView`, `levelsPanelView`, `avatarsPanelView`, static `instance`, `bool isActive`; methods `Activate(Transform head, Transform root, UIControllerInput, BaseController)`, `Deactivate()`, `Trigger(bool isDown, bool isSecondaryDown = true, UIControllerInput = null)`, `BypassToPreferences()`, `Add/RemovePreferencesMenu`, `Add/RemoveSpawnMenu`, `Add/RemoveScenesMenu`, `Add/RemoveAvatarsMenu`, `Add/RemoveDevMenu(Action spawnDelegate)`. `[game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.PopUpMenuView]`
 
-`UIRig.Instance` exposes `popUpMenu` and `uiHud`; BoneLib's `Player.UIRig` is the same component. `[game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.UIRig; local: Mods\BoneLib.dll › BoneLib.Player]`
+`UIRig.Instance` exposes `popUpMenu` and `uiHud`; BoneLib's `Player.UIRig` is the same component. [game: Assembly-CSharp.dll › Il2CppSLZ.Bonelab.UIRig; local: Mods\BoneLib.dll › BoneLib.Player]
+
+The avatar panel built on this plumbing, its selection/save flow, and the runtime swap API are documented in `34-avatar-runtime-and-selection.md`.
 
 ### 3.2 Injecting a custom page (advanced)
 
