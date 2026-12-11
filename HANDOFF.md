@@ -253,7 +253,7 @@ The authoritative local working set is the private KB plus the installed SDK/gam
 Discovery notes:
 
 - BONELAB install: find the folder containing `BONELAB_Steam_Windows64.exe`; check Steam `libraryfolders.vdf` and the `1592190` app manifest. Do not assume a drive letter.
-- `ilspycmd` on Windows needs a **Windows path** such as `N:/<BONELAB_INSTALL>/...`; an MSYS path such as `/n/Video Games/...` may be rejected even though bash can read it.
+- `ilspycmd` on Windows needs a **Windows path** such as `N:/<BONELAB_INSTALL>/...`; an MSYS path such as `/n/<BONELAB_INSTALL>/...` may be rejected even though bash can read it.
 - Decompiler used here: `%USERPROFILE%\.dotnet\tools\ilspycmd.cmd`.
 - UnityPy 1.25.4 is used for read-only bundle/prefab scans. Installed content is read-only; never modify mod/game files.
 - If the local SDK/game layout is absent, clone the GitHub repo and re-point the tool paths; do not pretend local scans were run.
