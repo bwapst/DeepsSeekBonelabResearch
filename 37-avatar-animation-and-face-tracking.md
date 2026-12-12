@@ -298,6 +298,8 @@ weights. `NPCFaceAudio` is a spawn decorator wiring `AIBrain` + `BehaviourPowerL
 `TriggerGreeting(int)`/`TriggerGesture(int)` [local: _research/NPCFaceAudio.cs:1-121]; it has no shape
 fields either.
 
+For the donor-clone procedure that reuses these NPC face types, and the audio/clip replacement built on them, see [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md) §4 and [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md).
+
 ### 3.4 Consequence for avatar authors
 
 - A viseme-ready avatar has no consumer: the shapes are dead weight in the bundle and in memory.

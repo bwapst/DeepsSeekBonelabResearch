@@ -216,6 +216,8 @@ Refs: none. Build: pass.
 
 Runtime: `Spawnable` is a value type — finish configuring before `Register`/`Spawn`. `scale` is `Il2CppSystem.Nullable<Vector3>`; `null` means prefab scale, a nullable zero is not null. `SpawnPolicyData` fields: `groupByCrate`, `maxSize`, `mode` (`GROW`/`REUSEOLDEST`/`REUSENEWEST`/`REUSENONE`), `skipDisable`. `AssetSpawner.SpawnAsync` returns `UniTask<Poolee>` (needs `Il2CppUniTask.dll`) when you need a despawn handle. Failure: `IsValid()` false → empty `crateRef`; CS0571 → assign callbacks to `System.Action<GameObject>` locals, don't call `op_Implicit` explicitly; callbacks never fire → the spawn was rejected before the pool.
 
+To spawn a shipped NPC donor and reskin it, see [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md) §3; its model/audio swap is [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md) §7.
+
 ## Recipe 4 — Patch a gun: `Gun.OnFire` prefix/postfix, ammo, RPM, fire mode
 ```csharp
 using System;

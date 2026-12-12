@@ -23,6 +23,9 @@ Git package `https://github.com/notnotnotswipez/MarrowSDKExt.git` + the MAINTAIN
 **Where do content mods go?**
 `%USERPROFILE%\AppData\LocalLow\Stress Level Zero\BONELAB\Mods\<Author>.<Pallet>`. Code mods go to `<game>\Mods` instead. See `07` §5/§10.
 
+**How do I make a custom NPC without shipping game assets?**
+Spawn a vanilla donor crate at runtime (Null Body, Ford, Crablet, …), keep its `AIBrain`/behaviour/ragdoll/Animator, and replace only the visual mesh (rebind to the donor's `Physics` bodies with `SkinnedBoneRebind`) and the `SubBehaviourSfx` clip banks with assets you authored. Never redistribute the donor prefab, controller, clips, or textures. See `39-custom-npcs-from-donor-ai.md` and `40-npc-model-and-audio-replacement.md`.
+
 **How does BONELAB find or update a mod repository?**
 Forklift reads `repositories.txt` (one URL per line) from the game's persistent-data directory; each repository is a `mod-repo#0` JSON whose `mod-listing#0` entries carry a pallet barcode, version, and `pc`/`oculus-quest` download targets. Updates compare the listing version with the installed pallet, so bump the pallet `version` on release. See `38-mod-distribution-and-repositories.md` §3–§7.
 

@@ -2,7 +2,7 @@
 title: NPC creation — spawning, authoring, ragdolls, encounters
 applies_to: BONELAB 1.744.58126 (Patch 6) / Marrow SDK 1.2.0 / Extended Marrow SDK 1.2.1 / Marrow NPC Toolkit 0.5.0-preview.1
 confidence: high (vanilla hierarchy, type/field names), medium (manual authoring behavior)
-last_verified: 2026-12-10
+last_verified: 2026-12-12
 ---
 
 # NPC creation
@@ -15,11 +15,11 @@ BONELAB NPCs are not a single component. A working NPC is a humanoid rig, a Pupp
 
 - **Safest route:** spawn an existing BONELAB NPC (Null Body, Ford, Crablet, …) with a `CrateSpawner` + `SpawnAISettings`. No custom prefab, no ragdoll authoring.
 - **Custom humanoid route with support:** `marrow-npc-toolkit` (unofficial, official SDK 1.2.0, Patch 6 provider). It generates the native prefab from a Marrow Avatar, but requires private behaviour/locomotion/controller/pose/grip/material inputs you must supply, and is an experimental preview.
-- **Manual route:** Extended SDK (MAINTAINED zip + `MarrowSDKExt` package). Build a `PuppetMaster` physics rig, `PuppetMasta.BehaviourPowerLegs`, `AIBrain`, `Health`, `MarrowEntity`, `InteractableHostManager`, and `AgentLinkControl` yourself. Full control, highest risk; not runtime-proven in this KB.
+- **Manual route:** Extended SDK (MAINTAINED zip + `MarrowSDKExt` package). Build a `PuppetMaster` physics rig, `PuppetMasta.BehaviourPowerLegs`, `AIBrain`, `VisualDamageController`, `MarrowEntity`, `InteractableHostManager`, and `AgentLinkControl` yourself. Full control, highest risk; not runtime-proven in this KB. (NPC hit points are the behaviour's `SubBehaviourHealth`; `SLZ.Marrow.Health` is the avatar/player component and is **not** on a vanilla NPC root.)
 - **Core wiring:** root `AIBrain.behaviour` → the `BehaviourPowerLegs` object; `AIBrain.puppetMaster` → the `Physics` object's `PuppetMaster`; `PuppetMaster.targetRoot` → the animated rig; `PuppetMaster.muscles` → 17 muscle bodies (16 humanoid + jaw).
 - **Two `PuppetMasta` families exist.** `SLZ.Marrow.PuppetMasta.*` (game `SLZ.Marrow.dll`, in the Extended package) and `PuppetMasta.*` (game `Assembly-CSharp.dll`, in the MAINTAINED zip). The concrete `BehaviourPowerLegs` is the **`PuppetMasta.*`** (no `SLZ.Marrow.`) family. Mixing them produces missing scripts/type errors.
 - **Official SDK alone cannot do this.** `Known Issues: Custom Spawnables unsupported` still applies to 1.2.1. Use Extended or the toolkit provider.
-- **Animation is the hard part.** The vanilla prefab uses a humanoid Animator for visuals plus a separate head/gaze Animator; `BehaviourPowerLegs` exposes dozens of animation events/states. There is no public schema for a from-scratch animation controller; clone a vanilla NPC controller or use the toolkit.
+- **Animation is the hard part.** The humanoid Animator drives the animated *target rig* (a separate head/gaze Animator runs alongside); the visible skin is rebound from the `Physics` ragdoll bodies by `SkinnedBoneRebind`, so the mesh follows physics, not the Animator. `BehaviourPowerLegs` exposes dozens of animation events/states. There is no public schema for a from-scratch animation controller; clone a vanilla NPC controller or use the toolkit.
 
 ## 1. Choose a route
 
@@ -41,45 +41,56 @@ Read from `N:\<BONELAB_INSTALL>\BONELAB_Steam_Windows64_Data\StreamingAssets\aa\
 
 ```
 NullBody (root)
-├─ Health                    (root HP/damage bookkeeping)
+├─ VisualDamageController    (hit renderers, damage visuals)
 ├─ AIBrain                   (behaviour + puppetMaster refs)
 ├─ InteractableHostManager   (hosts/grabbedHosts)
 ├─ AgentLinkControl          (navAgent, links, rigidbody/joint arrays)
 ├─ MarrowEntity              (tags/behaviours/bodies/joints/anchor)
 ├─ [Poolee/SpawnEvents plumbing]
-├─ AiRig
+├─ AiRig                     (LiteLoco + LocoController components)
 │  ├─ BehaviourPowerLegs     (the concrete nav/combat behaviour)
 │  ├─ NeutralRoot / Foot_L_neutral / Foot_R_neutral / Foot_L / Foot_R
 │  ├─ Pelvis / Hip_L / Hip_R / Hand_L / Hand_R
-│  └─ Loco / Tether
+│  └─ Tether
 ├─ Physics                   (PuppetMaster on this object)
-│  ├─ Root_M, Spine_M, Chest_M
-│  ├─ Shoulder_L/R, Elbow_L/R, Wrist_L/R
-│  ├─ Head_M, Jaw_M
-│  ├─ Hip_L/R, Knee_L/R, Ankle_L/R
-│  └─ per body: Rigidbody, collider, ConfigurableJoint, ImpactProperties,
-│               Muscle, MuscleCollisionBroadcaster, Grip, InteractableHost,
-│               MarrowBody/MarrowJoint, Tracker child
-├─ brettEnemy@neutral        (Animator; head/gaze behaviour)
-└─ char_voidNullmen          (Animator, SkinnedMeshRenderers/LODGroup; visuals)
+│  └─ Root_M                 (the only direct child; the bodies branch beneath it)
+│     ├─ Spine_M → Chest_M → Head_M → Jaw_M
+│     ├─ Shoulder_L/R, Elbow_L/R, Wrist_L/R
+│     ├─ Hip_L/R, Knee_L/R, Ankle_L/R
+│     └─ per body: Rigidbody, collider, ConfigurableJoint, ImpactProperties,
+│                  Muscle, MuscleCollisionBroadcaster, Grip, InteractableHost,
+│                  MarrowBody/MarrowJoint, Tracker child
+├─ brettEnemy@neutral        (Animator; animated target rig + head/gaze behaviour)
+└─ char_voidNullmen          (Animator with no controller; SkinnedMeshRenderers = visible skin)
 ```
 
-Evidence: `[local: N:\<BONELAB_INSTALL>\...\nullbody.bundle]` (UnityPy type-tree dump). The same shape appears in `ford.bundle` and `nullbodyagent.bundle` (17 bodies/joints, 2 Animators, 1 NavMeshAgent).
+Evidence: `[local: N:\<BONELAB_INSTALL>\...\nullbody.bundle]` (UnityPy type-tree dump). The same shape appears in `ford.bundle` and `nullbodyagent.bundle` (17 bodies/joints, 2 Animators, 1 NavMeshAgent). The single `LODGroup` is on the target rig (`brettEnemy@neutral/SHJntGrp/…/Spine_02SHJnt`), not on `char_voidNullmen`.
+
+**See also:** `39-custom-npcs-from-donor-ai.md` (donor catalog, inherit/preserve map, runtime clone sequence, spawn paths, legal envelope) and `40-npc-model-and-audio-replacement.md` (three-hierarchy model, per-muscle target table, LOD/rebind and audio inventory). This doc owns the type/field contracts and the authoring routes.
 
 ### 2.2 The 17 muscle bodies
 
-`NullBody` uses 17 `Muscle` entries, in this hierarchy order:
+`NullBody` uses 17 `Muscle` entries: the toolkit's 16 canonical roles plus the physical jaw —
 
-`Root_M` (hips/root), `Spine_M`, `Chest_M`, `Shoulder_L`, `Elbow_L`, `Wrist_L`, `Shoulder_R`, `Elbow_R`, `Wrist_R`, `Head_M`, `Jaw_M`, `Hip_L`, `Knee_L`, `Ankle_L`, `Hip_R`, `Knee_R`, `Ankle_R`.
+`Root_M` (hips/root), `Spine_M`, `Chest_M`, `Head_M`, `Jaw_M`, `Shoulder_L`/`Elbow_L`/`Wrist_L`, `Shoulder_R`/`Elbow_R`/`Wrist_R`, `Hip_L`/`Knee_L`/`Ankle_L`, `Hip_R`/`Knee_R`/`Ankle_R`.
 
-The toolkit's canonical 16-role anatomy is the same set minus `Jaw_M`; the optional 17th is the physical jaw. `PuppetMaster.muscles` order is **explicit, legs-first per the toolkit contract** (`[local: online/npc/marrow-npc-toolkit/Packages/com.vergil333.marrow-npc-toolkit/Documentation~/architecture.md]`), not a set/inspector order.
+The toolkit's canonical 16-role anatomy is the same set minus `Jaw_M`; the optional 17th is the physical jaw.
+
+`PuppetMaster.muscles` is an **explicit serialized array**, so its order is asset data, not a role convention, and it is *not* bone-hierarchy order. Measured on the shipped donor bundle (index → `Muscle.name`):
+
+```
+0 Root_M, 1 Hip_L, 2 Knee_L, 3 Ankle_L, 4 Hip_R, 5 Knee_R, 6 Ankle_R, 7 Spine_M, 8 Chest_M,
+9 Head_M, 10 Shoulder_L, 11 Elbow_L, 12 Wrist_L, 13 Shoulder_R, 14 Elbow_R, 15 Wrist_R, 16 Jaw_M
+```
+
+The `Physics` hierarchy is different: `Root_M` is the only child of `Physics`, and the bodies branch under it (`Root_M/Spine_M/Chest_M/Head_M`, `Root_M/Hip_L/…`). Copy the donor's `muscles[]` with its `target` references instead of re-sorting; the toolkit's "legs-first" wording means the legs follow the root (indices 1–6), not that legs are index 0. `[local: N:\<BONELAB_INSTALL>\...\nullbody.bundle]` (UnityPy type-tree dump); measured index/target table: `40-npc-model-and-audio-replacement.md` §1.2.
 
 ### 2.3 Root component roles
 
 | Component | Evidence | Role |
 |---|---|---|
 | `AIBrain` | `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/AIBrain.cs:89-93]` | Holds `behaviour` and `puppetMaster`; drives mental state/death/resurrect; extends `SpawnEvents`. |
-| `Health` | `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Health.cs:108-193]` | Root hit points, hit renderers/lists, stun/usage; not the same as `SubBehaviourHealth`. |
+| `VisualDamageController` | `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Combat/VisualDamageController.cs:98-102]`; shipped prefab | Damage visuals on the root: `Renderer[] Renderers`, `meshScaleFactor`, `hitScaleFactor`. Preserve it and re-point `Renderers` at your meshes. There is **no** `Health` component on a donor root (`GetComponent<Health>()` returns null); NPC hit points are the behaviour's `health` sub-behaviour (`SubBehaviourHealth.maxHitPoints`, `aggression` — §6.4). |
 | `InteractableHostManager` | game `SLZ.Marrow.InteractableHostManager` | Manages the NPC's grabbable hosts (`hosts`, `grabbedHosts`). |
 | `AgentLinkControl` | `[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/SLZ/Bonelab/AgentLinkControl.cs:1295-1321]` | NavMeshAgent + link traversal (climb/zip/jump) + rigidbody/joint arrays for the agent. |
 | `MarrowEntity` | game `SLZ.Marrow.Interaction.MarrowEntity` | Culling/pooling/entity pose; fields `_tags`, `_behaviours`, `_bodies`, `_joints`, `_anchorBody`, `_poolee`. |
@@ -230,7 +241,7 @@ The generated prefab intentionally contains **no** NPC Toolkit component and no 
 
 ## 6. Route C — manual Extended NPC
 
-Only attempt this after Route A works and you have inspected a vanilla NPC. Manual authoring is not officially supported, and the exact runtime behavior below is `[INFERENCE]` from the vanilla hierarchy and type contracts; it was not spawned in this KB.
+Only attempt this after Route A works and you have inspected a vanilla NPC. Manual authoring is not officially supported, and the exact runtime behavior below is `[INFERENCE]` from the vanilla hierarchy and type contracts; it was not spawned in this KB. For the alternative — cloning a shipped donor's `AIBrain`/behaviour at runtime instead of authoring — see `39-custom-npcs-from-donor-ai.md`; to replace a donor's model/audio, see `40-npc-model-and-audio-replacement.md`.
 
 ### 6.1 Project setup
 
@@ -240,7 +251,7 @@ Only attempt this after Route A works and you have inspected a vanilla NPC. Manu
 
 | Class | Source |
 |---|---|
-| `AIBrain`, `Health`, `MarrowEntity`, `InteractableHostManager`, `PuppetMaster`, `Muscle`, `BaseEnemyConfig`, `SubBehaviourHealth/Sensors/Sfx`, `BehaviourBaseNav`, `SpawnAISettings`, `SpawnGroup`, `Encounter`, `NPCProfile`, `EncounterProfile` | `MarrowSDKExt` package |
+| `AIBrain`, `VisualDamageController`, `MarrowEntity`, `InteractableHostManager`, `PuppetMaster`, `Muscle`, `BaseEnemyConfig`, `SubBehaviourHealth/Sensors/Sfx`, `BehaviourBaseNav`, `SpawnAISettings`, `SpawnGroup`, `Encounter`, `NPCProfile`, `EncounterProfile` | `MarrowSDKExt` package |
 | `PuppetMasta.BehaviourPowerLegs`, `BehaviourGrabbableBaseNav`, `SubBehaviourIk`, `SubBehaviourFaceanim`, `SubBehaviourHandPose`, `SubBehaviourBalancer` | MAINTAINED zip (`Assembly-CSharp`) |
 | `AgentLinkControl`, `NPC_Tracker`, `NPC_Data`/`Arena_NPC_Data` (optional) | MAINTAINED zip / game Assembly-CSharp |
 
@@ -275,7 +286,7 @@ Create a `Physics` child under the NPC root. For each of the 16 canonical roles 
 | `mappingWeight`, `muscleWeight`, `muscleSpring`, `muscleDamper` | `float` | Pose mapping and joint drive. |
 | `updateJointAnchors` | `bool` | Accurate anchors for bones between muscles; more expensive. |
 | `angularLimits`, `internalCollisions` | `bool` | Joint limits / muscle self-collision. |
-| `muscles` | `Muscle[]` | 17 entries in explicit order. |
+| `muscles` | `Muscle[]` | 17 entries; explicit serialized order — copy the donor array (see §2.2). |
 | `cullAnimators`, `cullableAnimators`, `solvers` | arrays | Culling/solver plumbing. |
 
 `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/PuppetMaster.cs:601-659]`
@@ -308,7 +319,7 @@ Key fields:
 
 Base `BehaviourBaseNav` fields (roam/agro) include `restingRange`, `activeRange`, `roamSpeed`, `roamRange`, `roamWander`, `roamMode` (`ZONE/ZONE3D/WAYPOINTS/LEGACY`), `waypointEvalMode` (`LINEAR/PING_PONG/RANDOM/RANDOM_MIN_TIME`), `investigateRange`, `breakAgroTargetDistance`, `meleeAttackMask`, `enableThrowAttack`, etc. `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BehaviourBaseNav.cs:55-127]`
 
-Add the sub-behaviours on the same/child objects and wire them:
+Add the sub-behaviours on the same/child objects and assign them to the behaviour's fields — `BehaviourBaseNav` holds `sensors`, `sfx` and `health`; `BehaviourPowerLegs` adds `ik`, `faceAnim` and `handPoser`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BehaviourBaseNav.cs:199-203]
 
 - `SubBehaviourHealth` — `maxHitPoints`, `maxAppendageHp`, `stunRecovery`, `maxStunSeconds`, `minHeadImpact`, `minSpineImpact`, `minLimbImpact`, `isOrganic`, `bluntMult`, `stabMult`, `pierceMult`, `muscles`, `aggression`, `irritability`, `placability`, `vengefulness`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourHealth.cs:43-121]
 - `SubBehaviourSensors` — `blockVisionRaycast`, `visionFov`, `forceSensorsFeet/Hands/Body`, `target`, `selfTrp`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSensors.cs:23-45]
@@ -322,14 +333,14 @@ Add the sub-behaviours on the same/child objects and wire them:
 | Component | Wiring |
 |---|---|
 | `AIBrain` | `behaviour` = the `BehaviourPowerLegs`; `puppetMaster` = the `PuppetMaster`; `dontClearBaseConfig` = false unless you want to preserve a runtime config. |
-| `Health` | `Renderers` = hit renderers, `meshScaleFactor`/`hitScaleFactor`, `max_Health`, `healthMode`. |
+| `VisualDamageController` | `Renderers[]` = your hit renderers, `meshScaleFactor`/`hitScaleFactor`. Vanilla ships no `Health` component here; hit points come from the behaviour's `health` (`SubBehaviourHealth.maxHitPoints` / `BaseEnemyConfig.healthSettings`). |
 | `InteractableHostManager` | Collect the NPC `InteractableHost`s and grabbed hosts. |
 | `MarrowEntity` | Tags, behaviours, bodies, joints, anchor body, Poolee. Needed for culling/pooling. |
 | `AgentLinkControl` | `navAgent`, `brain`, `triggerProxy`, `baseBehaviour` (the behaviour), `legBehaviour` (the `BehaviourPowerLegs`), `_puppet`, rigidbody/joint arrays. Optional only if you use a simpler nav path; vanilla NPCs include it. |
 | `NavMeshAgent` | On the `AiRig` or root; radius/height/speed from the character. |
 | `Poolee`/`SpawnEvents` | Pooling/spawn callbacks; `AIBrain` extends `SpawnEvents`. |
 
-Observed vanilla root components: `Health`, `AIBrain`, `InteractableHostManager`, `AgentLinkControl`, `MarrowEntity`, plus transform/poolee plumbing. `AIBrain` references `BehaviourPowerLegs` and `PuppetMaster`; `PuppetMaster` is on the `Physics` child. `[local: N:\...\nullbody.bundle]`
+Observed vanilla root components: `VisualDamageController`, `AIBrain`, `InteractableHostManager`, `AgentLinkControl`, `MarrowEntity`, plus transform/poolee plumbing. `AIBrain` references `BehaviourPowerLegs` and `PuppetMaster`; `PuppetMaster` is on the `Physics` child. `[local: N:\...\nullbody.bundle]`
 
 ### 6.6 Create the config assets
 
@@ -388,9 +399,11 @@ Zone + Encounter (spawnOrder, spawnGroups, music)
 | `dontClearBaseConfig` | `bool` |
 | `isDead` | `bool` (hidden) |
 
-### 7.2 `Health`
+### 7.2 `Health` (avatar/player type — not an NPC root component)
 
 `healthMode`, `max_Health`, `curr_Health`, `alive`, `stunActive`, `deathIsImminent`, `Renderers[]`, `meshScaleFactor`, `hitScaleFactor`; methods `TAKEDAMAGE`, `Death`, `Respawn`, `SetFullHealth`, `SetUsage`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Health.cs:108-193]
+
+On an NPC the same roles are split: damage visuals live on `VisualDamageController.Renderers` (§2.3) and hit points on the behaviour's `SubBehaviourHealth` (§6.4). Do not attach `Health` to an NPC clone expecting donor behaviour — no sampled donor prefab carries it.
 
 ### 7.3 `AgentLinkControl`
 
@@ -410,7 +423,7 @@ See §3.3. Notable defaults: `SpawnAISettings.roamSpeed` tooltip says LegBehavio
 |---|---|---|
 | NPC T-poses, no AI | Missing `BehaviourPowerLegs`/`AIBrain` wiring, or no Animator | Assign `AIBrain.behaviour`/`puppetMaster`; use a humanoid Animator + controller. |
 | NPC falls through the floor | No colliders/rigidbodies on physics bodies, or no NavMesh | Build the 17-body rig; bake NavMesh; check layer collisions. |
-| Ragdoll explodes on spawn | Muscle order/targets wrong, joints misconfigured | Legs-first muscle order; match each `Muscle.target` to its animated bone; lower muscle spring/weight. |
+| Ragdoll explodes on spawn | Muscle order/targets wrong, joints misconfigured | Copy the donor's `muscles` array order (no fixed role order; see §2.2); match each `Muscle.target` to its animated bone; lower muscle spring/weight. |
 | `Missing (Mono Script)` on NPC components | Wrong fork/GUID; stale example; official+Extended mixed | Use MAINTAINED zip + matching package; rebuild components from `SLZ.Marrow.*`/`PuppetMasta.*` types. |
 | `The namespace ... already contains a definition` | Official SDK and Extended installed together, or two zips | Remove one SDK/zip. |
 | NPC never moves | No `NavMeshAgent`, no NavMesh, or `BehaviourBaseNav` disabled | Add agent, bake NavMesh, check `MentalState`/ranges. |
@@ -436,7 +449,7 @@ See §3.3. Notable defaults: `SpawnAISettings.roamSpeed` tooltip says LegBehavio
 
 ## Verification notes
 
-- Read `nullbody.bundle`, `ford.bundle`, `nullbodyagent.bundle` with UnityPy 1.25.4: component counts and hierarchy; found `AIBrain` root, `BehaviourPowerLegs` under `AiRig`, `PuppetMaster` under `Physics`, 17 muscles, `AgentLinkControl`, `Health`, `MarrowEntity`, `InteractableHostManager`.
+- Read `nullbody.bundle`, `ford.bundle`, `nullbodyagent.bundle` with UnityPy 1.25.4: component counts and hierarchy; found `AIBrain` root, `BehaviourPowerLegs` under `AiRig`, `PuppetMaster` under `Physics`, 17 muscles, `AgentLinkControl`, `VisualDamageController`, `MarrowEntity`, `InteractableHostManager` (no `Health` component on any donor root).
 - Read Extended dummies for `AIBrain`, `PuppetMaster`, `Muscle`, `BaseEnemyConfig`, `SubBehaviourHealth/Sensors/Sfx`, `BehaviourBaseNav`, `BehaviourPowerLegs`, `AgentLinkControl`, `SpawnAISettings`, `SpawnGroup`, `Encounter`, `NPCProfile`, `EncounterProfile`, `RoamArea`; every cited line was checked by the KB citation validator.
 - Read `marrow-npc-toolkit` README, INSTALLATION, COMPATIBILITY, KNOWN_ISSUES, architecture, getting-started, pallet-packing, spawnable-crate-preparation.
 - Vanilla barcodes read from `SLZ.BONELAB.Content.pallet.json`.

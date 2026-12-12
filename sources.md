@@ -185,6 +185,24 @@ Published **2025-05-05**. Explains the two ecosystems: mod.io content mods insta
 `https://mod.io/g/bonelab/r/how-to-get-fusion-codemods-in-bonelab-steam-only`
 Published **2026-08-18**. Current step-by-step for MelonLoader → BoneLib → Fusion, including Steam "Browse local files", installer, Mods DLL copy, first launch, Fusion login. Consistent with the first-party wiki. Its Fusion link points at an unofficial fork release (0.2.1), not Lakatrazz's repo — use Thunderstore/Lakatrazz instead.
 
+## NPC cloning and reskin sources (local, read-only)
+
+### Donor NPC bundles — primary (local asset data)
+`<BONELAB_INSTALL>\BONELAB_Steam_Windows64_Data\StreamingAssets\aa\StandaloneWindows64\bonelabcontent_spawnables_assets_spawnable\{nullbody,ford,nullbodyagent}.bundle`
+
+Shipped UnityFS bundles for the vanilla humanoid NPCs. Parsed read-only with UnityPy 1.25.4 type-trees (no asset extraction, install untouched) for the GameObject/Transform/renderer counts, the 17-muscle order and per-muscle `props`, `SkinnedBoneRebind` bone arrays, and the audio/face inventory in `39`/`40`. Barcodes come from the sibling `SLZ.BONELAB.Content.pallet.json`. The bundles are not redistributed.
+
+### BoneLib spawn and asset APIs — primary
+BoneLib 3.1.4 decompile (`bone-HelperMethods.cs`, `Hooking`, `Page`, `Player`): `HelperMethods.SpawnCrate`, `LoadEmbeddedAssetBundle`, `LoadPersistentAsset`, `Hooking.OnWarehouseReady`, `Page.Root.CreateFunction`, `Player.HandsExist`/`RightHand`. Repo `https://github.com/yowchap/BoneLib` tracks 3.2.2; APK/DLL surface checked 2026-12-12. Used for the spawn/registration routes in doc 39 §5.
+
+### Extended NPC scripts and the NPC toolkit — primary/secondary
+`%USERPROFILE%\marrow-research\extended\MarrowSDKExt` (and MAINTAINED/PATCH-2): dummy/facsimile
+scripts for `AIBrain`, `BehaviourBaseNav`, `BaseEnemyConfig`, `SpawnAISettings`, `NPCFaceAudio`,
+`SkinnedBoneRebind`, `SubBehaviourSfx`, `SubBehaviourFaceanim`; bodies are stubs. The lab tool
+`marrow-research/online/npc/marrow-npc-toolkit` (`NativeBehaviourValidation.cs`,
+`NativeInteractionPass.cs`) supplies the `dontClearBaseConfig` writer/validator evidence. Neither
+tree is redistributed.
+
 ## Local artifacts (this machine)
 
 - `C:\Users\<USER>\Bonerlabs\ProjectSettings\ProjectVersion.txt` — `2022.3.22f1` (not the required 2021.3.16f1).

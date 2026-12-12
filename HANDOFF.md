@@ -2,7 +2,7 @@
 
 Last updated: **2026-12-12**  
 Repository: **https://github.com/bwapst/DeepsSeekBonelabResearch**  
-Published HEAD before this handoff commit: **`fce27b3`** (the handoff commit follows it; always verify current HEAD)  
+Published HEAD at the last integration: **`5a1acb9`** (always verify current HEAD)  
 Working KB: **`%USERPROFILE%\.omp\work\marrow-kb`**  
 Published clone: **`%USERPROFILE%\.omp\work\DeepsSeekBonelabResearch`**
 
@@ -46,12 +46,13 @@ If an artifact is missing, create a minimal version before spawning writers. Do 
 
 ## 1. Current state
 
-- **49 published markdown docs**, roughly **20,400 lines**, **1,927 validated citations** at this handoff.
-- Single-file bundle: **47 sections**, `marrow-kb.full.md`.
-- Published repo includes `audit.md`, `audit-avatar.md`, `audit-avatar-face.md`, `audit-mod-distribution.md`, `tools/` (including the public CI checker), and API indexes.
+- **53 published markdown docs**, roughly **22,100 lines**, **1,987 validated citations** at this handoff.
+- Single-file bundle: **49 sections**, `marrow-kb.full.md`.
+- **Scope since 2026-12-12: PCVR only.** Quest/Android build and profiling work is not planned or expanded; the Quest sections in `23` and `35` are retained as history.
+- Published repo includes `audit.md`, `audit-avatar.md`, `audit-avatar-face.md`, `audit-mod-distribution.md`, `audit-custom-npcs-clone.md`, `audit-npc-visual-audio.md`, `tools/` (including the public CI checker), and API indexes.
 - Current docs cover ecosystem/setup, warehouse/crates/pallets, runtime systems, editor/Backlot, Extended SDK, code modding, workflows, pitfalls, pallets/serialization, game internals, avatars, levels, weapons, NPCs, custom components, vehicles, save data, Quest, shaders, LabFusion, debugging, architecture, UI, level scripting, audio/VFX, and avatar import/runtime/performance.
-- Latest completed wave: **mod distribution and repositories** — `38-mod-distribution-and-repositories.md`; previous wave: **avatar animation and face tracking** — `37-avatar-animation-and-face-tracking.md`, plus `36-game-update-history.md` and its audit fixes; earlier: `33-avatar-modding-and-import.md`, `34-avatar-runtime-and-selection.md`, `35-avatar-performance-and-case-studies.md`, and corrections to `12-avatar-and-rig-authoring.md`.
-- Current known-good audit reports: `audit.md` (docs 01–16, 17 where it intersects), `audit-avatar.md` (12, 33–35), `audit-avatar-face.md` (37, plus doc 36 recheck), `audit-mod-distribution.md` (38), plus internal wave reports in `_research/`.
+- Latest completed wave: **custom NPCs from donor AI** — `39-custom-npcs-from-donor-ai.md`, `40-npc-model-and-audio-replacement.md`, plus the doc 18 fixes; previous waves: **mod distribution and repositories** (`38`), **avatar animation and face tracking** (`37`, plus `36` and its audit fixes), and the custom-avatar wave (`33`–`35`, corrections to `12`).
+- Current known-good audit reports: `audit.md` (docs 01–16, 17 where it intersects), `audit-avatar.md` (12, 33–35), `audit-avatar-face.md` (37, plus doc 36 recheck), `audit-mod-distribution.md` (38), `audit-custom-npcs-clone.md` (39), `audit-npc-visual-audio.md` (40), plus internal wave reports in `_research/`.
 
 Verify the current state rather than trusting this snapshot:
 
@@ -532,12 +533,11 @@ Confirm a real gap before starting; do not duplicate existing docs.
 
 1. **New SDK/game version delta.** Snapshot the new package and game assembly, diff against 1.2.0/1.2.1, update version pins, regenerate API index, add a delta doc. Highest priority when the game updates.
 2. **Avatar animation follow-ups.** Resolve the `[UNVERIFIED]` items in `37` §Open questions: whether built-in avatar prefabs carry `EyeAndHeadAnimator`, the eyelid blendshape write path, `SubBehaviourFaceanim` clip vs weight writes, and the eye animator's per-frame cost.
-3. **Quest device profiling.** Measure avatar/level load, frame time, memory, texture compression, and streaming on actual Quest hardware; turn the current budget guidance into observed data.
-4. **LabFusion module authoring and sync edge cases.** Custom messages, modules, ownership, late join, avatar/content downloads, and host/client mismatch. Pin the tested Fusion version.
-5. **Extended SDK weapon internals.** `29` covers attachments/ammo; deepen `Gun`/magazine/projectile/recoil/animation internals only if source/decompile supports it.
-6. **Mod distribution follow-ups.** Resolve doc 38's `[UNVERIFIED]` items: official-repository merge semantics, `#` comment handling in `repositories.txt`, update-detection inputs, non-zip payloads, and the mod.io store-side upload/review workflow.
-7. **Level/game-mode case studies.** Real complex levels: checkpointing, encounters, VoidLogic, save interactions, multiplayer host authority.
-8. **Automated CI for the KB.** Link checker, citation validator, bundle section check, PII regex, and a published-vs-local diff. The current checks are manual commands.
+3. **LabFusion module authoring and sync edge cases.** Custom messages, modules, ownership, late join, avatar/content downloads, and host/client mismatch. Pin the tested Fusion version.
+4. **Extended SDK weapon internals.** `29` covers attachments/ammo; deepen `Gun`/magazine/projectile/recoil/animation internals only if source/decompile supports it.
+5. **Mod distribution follow-ups.** Resolve doc 38's `[UNVERIFIED]` items: official-repository merge semantics, `#` comment handling in `repositories.txt`, update-detection inputs, non-zip payloads, and the mod.io store-side upload/review workflow.
+6. **Level/game-mode case studies.** Real complex levels: checkpointing, encounters, VoidLogic, save interactions, multiplayer host authority.
+7. **Automated CI for the KB.** Link checker, citation validator, bundle section check, PII regex, and a published-vs-local diff. The current checks are manual commands.
 
 For every wave, write new docs as `36-...`, `37-...`, etc. Do not renumber existing files.
 

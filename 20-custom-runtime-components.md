@@ -309,6 +309,8 @@ Installed code can attach behavior **after** spawn without injection:
 
 `SpawnEvents` is the content-side base class (`Awake`, `OnPoolInitialize`, `OnPoolSpawn`, `OnPoolDeInitialize`), but it is a MonoBehaviour; a custom subclass on a prefab needs injection just like any other custom component. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Pool/SpawnEvents.cs:8]
 
+A worked use of `AssetSpawner`/`Poolee` to clone a shipped NPC and keep its AI is in [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md) §3, §5; its mesh/audio replacement is [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md).
+
 ### 5.3 `Blueprint` / `BlueprintSpawner` / `BillOfMaterials`
 
 This is Marrow's data-driven “spawn these crates and wire them together” system. It is the right replacement for a custom spawner MonoBehaviour.

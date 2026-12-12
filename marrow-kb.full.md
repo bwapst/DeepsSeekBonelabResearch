@@ -12,6 +12,9 @@ and the runtime modding stack (MelonLoader, BoneLib, LabFusion).
 > **Unofficial.** Not affiliated with or endorsed by Stress Level Zero.
 > No game assets, decompiled game code, or redistributable mod files are
 > included. See [DISCLAIMER.md](DISCLAIMER.md).
+>
+> **Scope since 2026-12-12: PCVR only.** Quest build/profiling notes are retained as
+> history and are not expanded.
 
 This repository is written to be read by both humans and AI agents. Every
 non-obvious claim is cited to SDK source, a decompiled game type, an official
@@ -33,6 +36,7 @@ separate **verified facts** from **inference** and **unverified behavior**.
 | Game update history / version correlation | [`36-game-update-history.md`](36-game-update-history.md) |
 | Avatar animation, eyes/head, visemes, face tracking | [`37-avatar-animation-and-face-tracking.md`](37-avatar-animation-and-face-tracking.md) |
 | Distribution, repositories, install/update lifecycle | [`38-mod-distribution-and-repositories.md`](38-mod-distribution-and-repositories.md) |
+| Custom NPCs from a donor's AI | [`39-custom-npcs-from-donor-ai.md`](39-custom-npcs-from-donor-ai.md), [`40-npc-model-and-audio-replacement.md`](40-npc-model-and-audio-replacement.md) |
 | Building a gun | [`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) |
 | Building an NPC | [`18-npc-creation.md`](18-npc-creation.md) |
 | Building a vehicle or destructible | [`21-vehicles-physics-destruction.md`](21-vehicles-physics-destruction.md) |
@@ -69,14 +73,14 @@ separate **verified facts** from **inference** and **unverified behavior**.
 ## Verification
 
 - Every `[src: path:line]` citation is mechanically checked to resolve to a real
-  file and in-range line (1,927 validated citations).
+  file and in-range line (1,987 validated citations).
 - The code-mod recipe project was compiled against the installed BONELAB
   assemblies with `0 warnings / 0 errors`.
-- The KB is 49 markdown docs (~20.4k lines), audited in waves: docs 01–16 (17 where it
+- The KB is 53 markdown docs (~22.1k lines), audited in waves: docs 01–16 (17 where it
   intersects) by the independent audit (verdict **pass after fixes**, no remaining Critical/Major
   findings), 18–28 by separate wave-2 audits, 29–32 by a dedicated wave-3 audit,
-  33–35 by an avatar-wave audit, 36 by a game-history audit, 37 by a face-animation audit, and
-  38 by a distribution/repository audit.
+  33–35 by an avatar-wave audit, 36 by a game-history audit, 37 by a face-animation audit,
+  38 by a distribution/repository audit, and 39/40 by two custom-NPC audits.
 - Runtime claims that could not be observed in-game are marked `[INFERENCE]` or
   `[UNVERIFIED]`; no Unity Editor or in-game test was performed for most docs.
 
@@ -91,6 +95,8 @@ audit.md                 Independent audit report (docs 01–16)
 audit-avatar.md          Avatar-wave audit (12, 33–35)
 audit-avatar-face.md     Face-animation audit (37)
 audit-mod-distribution.md  Distribution/repository audit (38)
+audit-custom-npcs-clone.md  Donor-clone audit (39)
+audit-npc-visual-audio.md  NPC model/audio audit (40)
 marrow-kb.full.md        Single-file concatenation of the docs
 ```
 
@@ -147,6 +153,7 @@ Marrow SDK 1.2.0/1.2.1, Marrow Backlot 1.2.0, community Extended Marrow SDK 1.2.
 | Game update history / version correlation | `36-game-update-history.md` |
 | Avatar animation, eye/head, visemes, face tracking | `37-avatar-animation-and-face-tracking.md` |
 | Distribution, repositories, install/update lifecycle | `38-mod-distribution-and-repositories.md` |
+| Custom NPCs from a donor, model/audio replacement | `39-custom-npcs-from-donor-ai.md`, `40-npc-model-and-audio-replacement.md` |
 | SDK source navigation / compile boundaries | `16-sdk-source-tour.md` |
 | Real installed-mod case studies | `17-real-mod-case-studies.md` |
 | Failures and fixes | `08-pitfalls-troubleshooting.md` |
@@ -205,6 +212,9 @@ Git package `https://github.com/notnotnotswipez/MarrowSDKExt.git` + the MAINTAIN
 
 **Where do content mods go?**
 `%USERPROFILE%\AppData\LocalLow\Stress Level Zero\BONELAB\Mods\<Author>.<Pallet>`. Code mods go to `<game>\Mods` instead. See `07` §5/§10.
+
+**How do I make a custom NPC without shipping game assets?**
+Spawn a vanilla donor crate at runtime (Null Body, Ford, Crablet, …), keep its `AIBrain`/behaviour/ragdoll/Animator, and replace only the visual mesh (rebind to the donor's `Physics` bodies with `SkinnedBoneRebind`) and the `SubBehaviourSfx` clip banks with assets you authored. Never redistribute the donor prefab, controller, clips, or textures. See `39-custom-npcs-from-donor-ai.md` and `40-npc-model-and-audio-replacement.md`.
 
 **How does BONELAB find or update a mod repository?**
 Forklift reads `repositories.txt` (one URL per line) from the game's persistent-data directory; each repository is a `mod-repo#0` JSON whose `mod-listing#0` entries carry a pallet barcode, version, and `pc`/`oculus-quest` download targets. Updates compare the listing version with the installed pallet, so bump the pallet `version` on release. See `38-mod-distribution-and-repositories.md` §3–§7.
@@ -307,6 +317,7 @@ You are an agent working on BONELAB content or code. This file tells you what to
 | Game update history / version correlation | `36-game-update-history.md` | Inferring old version strings from build IDs |
 | Avatar animation, eyes/head, visemes, face tracking | `37-avatar-animation-and-face-tracking.md` | Assuming player avatars get a face/viseme driver |
 | Ship/distribute a mod, repositories, install/update lifecycle | `38-mod-distribution-and-repositories.md` | Treating a repo listing title or zip name as the install identity |
+| Custom NPC from a donor's AI, reskin, replace NPC audio | `39-custom-npcs-from-donor-ai.md`, `40-npc-model-and-audio-replacement.md` | Copying/shipping the donor prefab or clips; authoring from scratch when cloning is safer |
 | Build a gun/NPC prefab in Extended | `05b-extended-weapon-authoring.md`, `18-npc-creation.md` | — |
 | Create/spawn NPCs, encounters, ragdolls | `18-npc-creation.md` | Using the gun guide's inferred NPC section alone |
 | Build custom props/items/spawnables | `19-custom-spawnables-items.md` | — |
@@ -2672,6 +2683,8 @@ Known conflicts / failure modes:
 - Mixing `PuppetMasta.BehaviourPuppet` (zip) with `SLZ.Marrow.PuppetMasta.BehaviourPuppet` (package) is legal at compile time but wrong at runtime for an `AIBrain` NPC: the `AIBrain.puppetMaster` slot will reject the RootMotion component.
 - Package `PuppetMasta` dummies are incomplete (25 of 47 game classes); if a shipped behaviour class has no dummy, it cannot be added in the editor at all — the NPC must ship without it or you must copy the missing class shape from the game assembly yourself.
 - `BehaviourPuppet` in the RootMotion namespace was not found in the current `Assembly-CSharp.dll` class list `[UNVERIFIED]`; treat zip `PuppetMasta.*` as legacy-only.
+
+This section owns the NPC field tables. For cloning a shipped donor's AI instead of authoring a behaviour from scratch, see [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md); for replacing its model and audio, see [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md).
 
 ## 7. Example teardown (evidence + staleness)
 
@@ -6490,6 +6503,8 @@ Refs: none. Build: pass.
 
 Runtime: `Spawnable` is a value type — finish configuring before `Register`/`Spawn`. `scale` is `Il2CppSystem.Nullable<Vector3>`; `null` means prefab scale, a nullable zero is not null. `SpawnPolicyData` fields: `groupByCrate`, `maxSize`, `mode` (`GROW`/`REUSEOLDEST`/`REUSENEWEST`/`REUSENONE`), `skipDisable`. `AssetSpawner.SpawnAsync` returns `UniTask<Poolee>` (needs `Il2CppUniTask.dll`) when you need a despawn handle. Failure: `IsValid()` false → empty `crateRef`; CS0571 → assign callbacks to `System.Action<GameObject>` locals, don't call `op_Implicit` explicitly; callbacks never fire → the spawn was rejected before the pool.
 
+To spawn a shipped NPC donor and reskin it, see [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md) §3; its model/audio swap is [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md) §7.
+
 ## Recipe 4 — Patch a gun: `Gun.OnFire` prefix/postfix, ammo, RPM, fire mode
 ```csharp
 using System;
@@ -7229,6 +7244,20 @@ Terms are defined as they are used in this KB. Version-specific behavior is note
 
 **`PalletCollisionException`** — Forklift install-time rejection when a downloaded pallet's barcode already exists. The warehouse load path does not use it: `_palletRegistry[barcode]` silently last-write-wins.
 
+## NPC cloning and reskin (PCVR)
+
+**Donor clone** — Runtime approach to a custom NPC: spawn a shipped NPC crate (for example `SLZ.BONELAB.Content.Spawnable.NullBody`), keep its AI brain, behaviour, ragdoll, and Animator, then replace the visible mesh and audio with mod-owned assets. The donor prefab and its clips are never copied or shipped.
+
+**`SkinnedBoneRebind`** — `SLZ.Marrow.PuppetMasta.SkinnedBoneRebind` component on each donor LOD renderer. Its `bones[]` array holds `Physics/*` ragdoll bodies, so it rebinds the visible skin from the **ragdoll**, not the animated target rig. `rebindBone[]`, `skinnedMeshRenderer`, `meshToRead`, `meshToWrite`, and `RebindTool()` are the public surface.
+
+**`SubBehaviourSfx`** — Serialized NPC voice/impact sub-behaviour on the AI behaviour: 16 `AudioClip[]` banks (`agro`, `painSmall`, `painBig`, `death`, `impactHead`…), three loop clips, `pitchMultiplier`, and an `impactSource` `AudioSource`. The prefab has no separate voice `AudioSource`; banks are replaced on the behaviour.
+
+**`NPCFaceAudio`** — `SpawnDecorator` that wires `AIBrain` + `BehaviourPowerLegs` and exposes `TriggerGreeting(int)`/`TriggerGesture(int)`; the public entry point for a scripted "say hello" or gesture.
+
+**`SpawnAISettings`** — `SpawnDecorator` used by `CrateSpawner` encounters: `overrideConfig` (`BaseEnemyConfig`), home/roam/waypoint fields. It only applies through a `CrateSpawner` decorator; a direct-spawn clone must call `AIBrain.SetBaseConfig` or `BehaviourBaseNav.ApplyOverrideConfig`.
+
+**`VisualDamageController`** — Root component on a shipped NPC (`Renderers[]`, `meshScaleFactor`, `hitScaleFactor`) that flashes the damage visuals. It is **not** `Health`; NPC hit points live in the behaviour's inline `SubBehaviourHealth`.
+
 ## Code modding
 
 **MelonLoader** — IL2CPP/Mono Unity mod loader. Injects via `version.dll`, generates `Il2CppAssemblies`, loads `Mods`/`Plugins`/`UserLibs`.
@@ -7907,7 +7936,7 @@ Notable composite failures:
 title: NPC creation — spawning, authoring, ragdolls, encounters
 applies_to: BONELAB 1.744.58126 (Patch 6) / Marrow SDK 1.2.0 / Extended Marrow SDK 1.2.1 / Marrow NPC Toolkit 0.5.0-preview.1
 confidence: high (vanilla hierarchy, type/field names), medium (manual authoring behavior)
-last_verified: 2026-12-10
+last_verified: 2026-12-12
 ---
 
 # NPC creation
@@ -7920,11 +7949,11 @@ BONELAB NPCs are not a single component. A working NPC is a humanoid rig, a Pupp
 
 - **Safest route:** spawn an existing BONELAB NPC (Null Body, Ford, Crablet, …) with a `CrateSpawner` + `SpawnAISettings`. No custom prefab, no ragdoll authoring.
 - **Custom humanoid route with support:** `marrow-npc-toolkit` (unofficial, official SDK 1.2.0, Patch 6 provider). It generates the native prefab from a Marrow Avatar, but requires private behaviour/locomotion/controller/pose/grip/material inputs you must supply, and is an experimental preview.
-- **Manual route:** Extended SDK (MAINTAINED zip + `MarrowSDKExt` package). Build a `PuppetMaster` physics rig, `PuppetMasta.BehaviourPowerLegs`, `AIBrain`, `Health`, `MarrowEntity`, `InteractableHostManager`, and `AgentLinkControl` yourself. Full control, highest risk; not runtime-proven in this KB.
+- **Manual route:** Extended SDK (MAINTAINED zip + `MarrowSDKExt` package). Build a `PuppetMaster` physics rig, `PuppetMasta.BehaviourPowerLegs`, `AIBrain`, `VisualDamageController`, `MarrowEntity`, `InteractableHostManager`, and `AgentLinkControl` yourself. Full control, highest risk; not runtime-proven in this KB. (NPC hit points are the behaviour's `SubBehaviourHealth`; `SLZ.Marrow.Health` is the avatar/player component and is **not** on a vanilla NPC root.)
 - **Core wiring:** root `AIBrain.behaviour` → the `BehaviourPowerLegs` object; `AIBrain.puppetMaster` → the `Physics` object's `PuppetMaster`; `PuppetMaster.targetRoot` → the animated rig; `PuppetMaster.muscles` → 17 muscle bodies (16 humanoid + jaw).
 - **Two `PuppetMasta` families exist.** `SLZ.Marrow.PuppetMasta.*` (game `SLZ.Marrow.dll`, in the Extended package) and `PuppetMasta.*` (game `Assembly-CSharp.dll`, in the MAINTAINED zip). The concrete `BehaviourPowerLegs` is the **`PuppetMasta.*`** (no `SLZ.Marrow.`) family. Mixing them produces missing scripts/type errors.
 - **Official SDK alone cannot do this.** `Known Issues: Custom Spawnables unsupported` still applies to 1.2.1. Use Extended or the toolkit provider.
-- **Animation is the hard part.** The vanilla prefab uses a humanoid Animator for visuals plus a separate head/gaze Animator; `BehaviourPowerLegs` exposes dozens of animation events/states. There is no public schema for a from-scratch animation controller; clone a vanilla NPC controller or use the toolkit.
+- **Animation is the hard part.** The humanoid Animator drives the animated *target rig* (a separate head/gaze Animator runs alongside); the visible skin is rebound from the `Physics` ragdoll bodies by `SkinnedBoneRebind`, so the mesh follows physics, not the Animator. `BehaviourPowerLegs` exposes dozens of animation events/states. There is no public schema for a from-scratch animation controller; clone a vanilla NPC controller or use the toolkit.
 
 ## 1. Choose a route
 
@@ -7946,45 +7975,56 @@ Read from `N:\<BONELAB_INSTALL>\BONELAB_Steam_Windows64_Data\StreamingAssets\aa\
 
 ```
 NullBody (root)
-├─ Health                    (root HP/damage bookkeeping)
+├─ VisualDamageController    (hit renderers, damage visuals)
 ├─ AIBrain                   (behaviour + puppetMaster refs)
 ├─ InteractableHostManager   (hosts/grabbedHosts)
 ├─ AgentLinkControl          (navAgent, links, rigidbody/joint arrays)
 ├─ MarrowEntity              (tags/behaviours/bodies/joints/anchor)
 ├─ [Poolee/SpawnEvents plumbing]
-├─ AiRig
+├─ AiRig                     (LiteLoco + LocoController components)
 │  ├─ BehaviourPowerLegs     (the concrete nav/combat behaviour)
 │  ├─ NeutralRoot / Foot_L_neutral / Foot_R_neutral / Foot_L / Foot_R
 │  ├─ Pelvis / Hip_L / Hip_R / Hand_L / Hand_R
-│  └─ Loco / Tether
+│  └─ Tether
 ├─ Physics                   (PuppetMaster on this object)
-│  ├─ Root_M, Spine_M, Chest_M
-│  ├─ Shoulder_L/R, Elbow_L/R, Wrist_L/R
-│  ├─ Head_M, Jaw_M
-│  ├─ Hip_L/R, Knee_L/R, Ankle_L/R
-│  └─ per body: Rigidbody, collider, ConfigurableJoint, ImpactProperties,
-│               Muscle, MuscleCollisionBroadcaster, Grip, InteractableHost,
-│               MarrowBody/MarrowJoint, Tracker child
-├─ brettEnemy@neutral        (Animator; head/gaze behaviour)
-└─ char_voidNullmen          (Animator, SkinnedMeshRenderers/LODGroup; visuals)
+│  └─ Root_M                 (the only direct child; the bodies branch beneath it)
+│     ├─ Spine_M → Chest_M → Head_M → Jaw_M
+│     ├─ Shoulder_L/R, Elbow_L/R, Wrist_L/R
+│     ├─ Hip_L/R, Knee_L/R, Ankle_L/R
+│     └─ per body: Rigidbody, collider, ConfigurableJoint, ImpactProperties,
+│                  Muscle, MuscleCollisionBroadcaster, Grip, InteractableHost,
+│                  MarrowBody/MarrowJoint, Tracker child
+├─ brettEnemy@neutral        (Animator; animated target rig + head/gaze behaviour)
+└─ char_voidNullmen          (Animator with no controller; SkinnedMeshRenderers = visible skin)
 ```
 
-Evidence: `[local: N:\<BONELAB_INSTALL>\...\nullbody.bundle]` (UnityPy type-tree dump). The same shape appears in `ford.bundle` and `nullbodyagent.bundle` (17 bodies/joints, 2 Animators, 1 NavMeshAgent).
+Evidence: `[local: N:\<BONELAB_INSTALL>\...\nullbody.bundle]` (UnityPy type-tree dump). The same shape appears in `ford.bundle` and `nullbodyagent.bundle` (17 bodies/joints, 2 Animators, 1 NavMeshAgent). The single `LODGroup` is on the target rig (`brettEnemy@neutral/SHJntGrp/…/Spine_02SHJnt`), not on `char_voidNullmen`.
+
+**See also:** `39-custom-npcs-from-donor-ai.md` (donor catalog, inherit/preserve map, runtime clone sequence, spawn paths, legal envelope) and `40-npc-model-and-audio-replacement.md` (three-hierarchy model, per-muscle target table, LOD/rebind and audio inventory). This doc owns the type/field contracts and the authoring routes.
 
 ### 2.2 The 17 muscle bodies
 
-`NullBody` uses 17 `Muscle` entries, in this hierarchy order:
+`NullBody` uses 17 `Muscle` entries: the toolkit's 16 canonical roles plus the physical jaw —
 
-`Root_M` (hips/root), `Spine_M`, `Chest_M`, `Shoulder_L`, `Elbow_L`, `Wrist_L`, `Shoulder_R`, `Elbow_R`, `Wrist_R`, `Head_M`, `Jaw_M`, `Hip_L`, `Knee_L`, `Ankle_L`, `Hip_R`, `Knee_R`, `Ankle_R`.
+`Root_M` (hips/root), `Spine_M`, `Chest_M`, `Head_M`, `Jaw_M`, `Shoulder_L`/`Elbow_L`/`Wrist_L`, `Shoulder_R`/`Elbow_R`/`Wrist_R`, `Hip_L`/`Knee_L`/`Ankle_L`, `Hip_R`/`Knee_R`/`Ankle_R`.
 
-The toolkit's canonical 16-role anatomy is the same set minus `Jaw_M`; the optional 17th is the physical jaw. `PuppetMaster.muscles` order is **explicit, legs-first per the toolkit contract** (`[local: online/npc/marrow-npc-toolkit/Packages/com.vergil333.marrow-npc-toolkit/Documentation~/architecture.md]`), not a set/inspector order.
+The toolkit's canonical 16-role anatomy is the same set minus `Jaw_M`; the optional 17th is the physical jaw.
+
+`PuppetMaster.muscles` is an **explicit serialized array**, so its order is asset data, not a role convention, and it is *not* bone-hierarchy order. Measured on the shipped donor bundle (index → `Muscle.name`):
+
+```
+0 Root_M, 1 Hip_L, 2 Knee_L, 3 Ankle_L, 4 Hip_R, 5 Knee_R, 6 Ankle_R, 7 Spine_M, 8 Chest_M,
+9 Head_M, 10 Shoulder_L, 11 Elbow_L, 12 Wrist_L, 13 Shoulder_R, 14 Elbow_R, 15 Wrist_R, 16 Jaw_M
+```
+
+The `Physics` hierarchy is different: `Root_M` is the only child of `Physics`, and the bodies branch under it (`Root_M/Spine_M/Chest_M/Head_M`, `Root_M/Hip_L/…`). Copy the donor's `muscles[]` with its `target` references instead of re-sorting; the toolkit's "legs-first" wording means the legs follow the root (indices 1–6), not that legs are index 0. `[local: N:\<BONELAB_INSTALL>\...\nullbody.bundle]` (UnityPy type-tree dump); measured index/target table: `40-npc-model-and-audio-replacement.md` §1.2.
 
 ### 2.3 Root component roles
 
 | Component | Evidence | Role |
 |---|---|---|
 | `AIBrain` | `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/AIBrain.cs:89-93]` | Holds `behaviour` and `puppetMaster`; drives mental state/death/resurrect; extends `SpawnEvents`. |
-| `Health` | `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Health.cs:108-193]` | Root hit points, hit renderers/lists, stun/usage; not the same as `SubBehaviourHealth`. |
+| `VisualDamageController` | `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Combat/VisualDamageController.cs:98-102]`; shipped prefab | Damage visuals on the root: `Renderer[] Renderers`, `meshScaleFactor`, `hitScaleFactor`. Preserve it and re-point `Renderers` at your meshes. There is **no** `Health` component on a donor root (`GetComponent<Health>()` returns null); NPC hit points are the behaviour's `health` sub-behaviour (`SubBehaviourHealth.maxHitPoints`, `aggression` — §6.4). |
 | `InteractableHostManager` | game `SLZ.Marrow.InteractableHostManager` | Manages the NPC's grabbable hosts (`hosts`, `grabbedHosts`). |
 | `AgentLinkControl` | `[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/SLZ/Bonelab/AgentLinkControl.cs:1295-1321]` | NavMeshAgent + link traversal (climb/zip/jump) + rigidbody/joint arrays for the agent. |
 | `MarrowEntity` | game `SLZ.Marrow.Interaction.MarrowEntity` | Culling/pooling/entity pose; fields `_tags`, `_behaviours`, `_bodies`, `_joints`, `_anchorBody`, `_poolee`. |
@@ -8135,7 +8175,7 @@ The generated prefab intentionally contains **no** NPC Toolkit component and no 
 
 ## 6. Route C — manual Extended NPC
 
-Only attempt this after Route A works and you have inspected a vanilla NPC. Manual authoring is not officially supported, and the exact runtime behavior below is `[INFERENCE]` from the vanilla hierarchy and type contracts; it was not spawned in this KB.
+Only attempt this after Route A works and you have inspected a vanilla NPC. Manual authoring is not officially supported, and the exact runtime behavior below is `[INFERENCE]` from the vanilla hierarchy and type contracts; it was not spawned in this KB. For the alternative — cloning a shipped donor's `AIBrain`/behaviour at runtime instead of authoring — see `39-custom-npcs-from-donor-ai.md`; to replace a donor's model/audio, see `40-npc-model-and-audio-replacement.md`.
 
 ### 6.1 Project setup
 
@@ -8145,7 +8185,7 @@ Only attempt this after Route A works and you have inspected a vanilla NPC. Manu
 
 | Class | Source |
 |---|---|
-| `AIBrain`, `Health`, `MarrowEntity`, `InteractableHostManager`, `PuppetMaster`, `Muscle`, `BaseEnemyConfig`, `SubBehaviourHealth/Sensors/Sfx`, `BehaviourBaseNav`, `SpawnAISettings`, `SpawnGroup`, `Encounter`, `NPCProfile`, `EncounterProfile` | `MarrowSDKExt` package |
+| `AIBrain`, `VisualDamageController`, `MarrowEntity`, `InteractableHostManager`, `PuppetMaster`, `Muscle`, `BaseEnemyConfig`, `SubBehaviourHealth/Sensors/Sfx`, `BehaviourBaseNav`, `SpawnAISettings`, `SpawnGroup`, `Encounter`, `NPCProfile`, `EncounterProfile` | `MarrowSDKExt` package |
 | `PuppetMasta.BehaviourPowerLegs`, `BehaviourGrabbableBaseNav`, `SubBehaviourIk`, `SubBehaviourFaceanim`, `SubBehaviourHandPose`, `SubBehaviourBalancer` | MAINTAINED zip (`Assembly-CSharp`) |
 | `AgentLinkControl`, `NPC_Tracker`, `NPC_Data`/`Arena_NPC_Data` (optional) | MAINTAINED zip / game Assembly-CSharp |
 
@@ -8180,7 +8220,7 @@ Create a `Physics` child under the NPC root. For each of the 16 canonical roles 
 | `mappingWeight`, `muscleWeight`, `muscleSpring`, `muscleDamper` | `float` | Pose mapping and joint drive. |
 | `updateJointAnchors` | `bool` | Accurate anchors for bones between muscles; more expensive. |
 | `angularLimits`, `internalCollisions` | `bool` | Joint limits / muscle self-collision. |
-| `muscles` | `Muscle[]` | 17 entries in explicit order. |
+| `muscles` | `Muscle[]` | 17 entries; explicit serialized order — copy the donor array (see §2.2). |
 | `cullAnimators`, `cullableAnimators`, `solvers` | arrays | Culling/solver plumbing. |
 
 `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/PuppetMaster.cs:601-659]`
@@ -8213,7 +8253,7 @@ Key fields:
 
 Base `BehaviourBaseNav` fields (roam/agro) include `restingRange`, `activeRange`, `roamSpeed`, `roamRange`, `roamWander`, `roamMode` (`ZONE/ZONE3D/WAYPOINTS/LEGACY`), `waypointEvalMode` (`LINEAR/PING_PONG/RANDOM/RANDOM_MIN_TIME`), `investigateRange`, `breakAgroTargetDistance`, `meleeAttackMask`, `enableThrowAttack`, etc. `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BehaviourBaseNav.cs:55-127]`
 
-Add the sub-behaviours on the same/child objects and wire them:
+Add the sub-behaviours on the same/child objects and assign them to the behaviour's fields — `BehaviourBaseNav` holds `sensors`, `sfx` and `health`; `BehaviourPowerLegs` adds `ik`, `faceAnim` and `handPoser`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BehaviourBaseNav.cs:199-203]
 
 - `SubBehaviourHealth` — `maxHitPoints`, `maxAppendageHp`, `stunRecovery`, `maxStunSeconds`, `minHeadImpact`, `minSpineImpact`, `minLimbImpact`, `isOrganic`, `bluntMult`, `stabMult`, `pierceMult`, `muscles`, `aggression`, `irritability`, `placability`, `vengefulness`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourHealth.cs:43-121]
 - `SubBehaviourSensors` — `blockVisionRaycast`, `visionFov`, `forceSensorsFeet/Hands/Body`, `target`, `selfTrp`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSensors.cs:23-45]
@@ -8227,14 +8267,14 @@ Add the sub-behaviours on the same/child objects and wire them:
 | Component | Wiring |
 |---|---|
 | `AIBrain` | `behaviour` = the `BehaviourPowerLegs`; `puppetMaster` = the `PuppetMaster`; `dontClearBaseConfig` = false unless you want to preserve a runtime config. |
-| `Health` | `Renderers` = hit renderers, `meshScaleFactor`/`hitScaleFactor`, `max_Health`, `healthMode`. |
+| `VisualDamageController` | `Renderers[]` = your hit renderers, `meshScaleFactor`/`hitScaleFactor`. Vanilla ships no `Health` component here; hit points come from the behaviour's `health` (`SubBehaviourHealth.maxHitPoints` / `BaseEnemyConfig.healthSettings`). |
 | `InteractableHostManager` | Collect the NPC `InteractableHost`s and grabbed hosts. |
 | `MarrowEntity` | Tags, behaviours, bodies, joints, anchor body, Poolee. Needed for culling/pooling. |
 | `AgentLinkControl` | `navAgent`, `brain`, `triggerProxy`, `baseBehaviour` (the behaviour), `legBehaviour` (the `BehaviourPowerLegs`), `_puppet`, rigidbody/joint arrays. Optional only if you use a simpler nav path; vanilla NPCs include it. |
 | `NavMeshAgent` | On the `AiRig` or root; radius/height/speed from the character. |
 | `Poolee`/`SpawnEvents` | Pooling/spawn callbacks; `AIBrain` extends `SpawnEvents`. |
 
-Observed vanilla root components: `Health`, `AIBrain`, `InteractableHostManager`, `AgentLinkControl`, `MarrowEntity`, plus transform/poolee plumbing. `AIBrain` references `BehaviourPowerLegs` and `PuppetMaster`; `PuppetMaster` is on the `Physics` child. `[local: N:\...\nullbody.bundle]`
+Observed vanilla root components: `VisualDamageController`, `AIBrain`, `InteractableHostManager`, `AgentLinkControl`, `MarrowEntity`, plus transform/poolee plumbing. `AIBrain` references `BehaviourPowerLegs` and `PuppetMaster`; `PuppetMaster` is on the `Physics` child. `[local: N:\...\nullbody.bundle]`
 
 ### 6.6 Create the config assets
 
@@ -8293,9 +8333,11 @@ Zone + Encounter (spawnOrder, spawnGroups, music)
 | `dontClearBaseConfig` | `bool` |
 | `isDead` | `bool` (hidden) |
 
-### 7.2 `Health`
+### 7.2 `Health` (avatar/player type — not an NPC root component)
 
 `healthMode`, `max_Health`, `curr_Health`, `alive`, `stunActive`, `deathIsImminent`, `Renderers[]`, `meshScaleFactor`, `hitScaleFactor`; methods `TAKEDAMAGE`, `Death`, `Respawn`, `SetFullHealth`, `SetUsage`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Health.cs:108-193]
+
+On an NPC the same roles are split: damage visuals live on `VisualDamageController.Renderers` (§2.3) and hit points on the behaviour's `SubBehaviourHealth` (§6.4). Do not attach `Health` to an NPC clone expecting donor behaviour — no sampled donor prefab carries it.
 
 ### 7.3 `AgentLinkControl`
 
@@ -8315,7 +8357,7 @@ See §3.3. Notable defaults: `SpawnAISettings.roamSpeed` tooltip says LegBehavio
 |---|---|---|
 | NPC T-poses, no AI | Missing `BehaviourPowerLegs`/`AIBrain` wiring, or no Animator | Assign `AIBrain.behaviour`/`puppetMaster`; use a humanoid Animator + controller. |
 | NPC falls through the floor | No colliders/rigidbodies on physics bodies, or no NavMesh | Build the 17-body rig; bake NavMesh; check layer collisions. |
-| Ragdoll explodes on spawn | Muscle order/targets wrong, joints misconfigured | Legs-first muscle order; match each `Muscle.target` to its animated bone; lower muscle spring/weight. |
+| Ragdoll explodes on spawn | Muscle order/targets wrong, joints misconfigured | Copy the donor's `muscles` array order (no fixed role order; see §2.2); match each `Muscle.target` to its animated bone; lower muscle spring/weight. |
 | `Missing (Mono Script)` on NPC components | Wrong fork/GUID; stale example; official+Extended mixed | Use MAINTAINED zip + matching package; rebuild components from `SLZ.Marrow.*`/`PuppetMasta.*` types. |
 | `The namespace ... already contains a definition` | Official SDK and Extended installed together, or two zips | Remove one SDK/zip. |
 | NPC never moves | No `NavMeshAgent`, no NavMesh, or `BehaviourBaseNav` disabled | Add agent, bake NavMesh, check `MentalState`/ranges. |
@@ -8341,7 +8383,7 @@ See §3.3. Notable defaults: `SpawnAISettings.roamSpeed` tooltip says LegBehavio
 
 ## Verification notes
 
-- Read `nullbody.bundle`, `ford.bundle`, `nullbodyagent.bundle` with UnityPy 1.25.4: component counts and hierarchy; found `AIBrain` root, `BehaviourPowerLegs` under `AiRig`, `PuppetMaster` under `Physics`, 17 muscles, `AgentLinkControl`, `Health`, `MarrowEntity`, `InteractableHostManager`.
+- Read `nullbody.bundle`, `ford.bundle`, `nullbodyagent.bundle` with UnityPy 1.25.4: component counts and hierarchy; found `AIBrain` root, `BehaviourPowerLegs` under `AiRig`, `PuppetMaster` under `Physics`, 17 muscles, `AgentLinkControl`, `VisualDamageController`, `MarrowEntity`, `InteractableHostManager` (no `Health` component on any donor root).
 - Read Extended dummies for `AIBrain`, `PuppetMaster`, `Muscle`, `BaseEnemyConfig`, `SubBehaviourHealth/Sensors/Sfx`, `BehaviourBaseNav`, `BehaviourPowerLegs`, `AgentLinkControl`, `SpawnAISettings`, `SpawnGroup`, `Encounter`, `NPCProfile`, `EncounterProfile`, `RoamArea`; every cited line was checked by the KB citation validator.
 - Read `marrow-npc-toolkit` README, INSTALLATION, COMPATIBILITY, KNOWN_ISSUES, architecture, getting-started, pallet-packing, spawnable-crate-preparation.
 - Vanilla barcodes read from `SLZ.BONELAB.Content.pallet.json`.
@@ -9369,6 +9411,8 @@ Installed code can attach behavior **after** spawn without injection:
 - Implementing `IPoolable` in a managed class and calling `RegisterPoolable` is **not** the same as a native `IPoolable`; `IPoolable` is an IL2CPP interface. Prefer delegates/Harmony unless the class is injected with interfaces. [INFERENCE from IL2CPP interface semantics]
 
 `SpawnEvents` is the content-side base class (`Awake`, `OnPoolInitialize`, `OnPoolSpawn`, `OnPoolDeInitialize`), but it is a MonoBehaviour; a custom subclass on a prefab needs injection just like any other custom component. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Pool/SpawnEvents.cs:8]
+
+A worked use of `AssetSpawner`/`Poolee` to clone a shipped NPC and keep its AI is in [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md) §3, §5; its mesh/audio replacement is [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md).
 
 ### 5.3 `Blueprint` / `BlueprintSpawner` / `BillOfMaterials`
 
@@ -15994,7 +16038,7 @@ Gun wiring (game): `Gun.gunSFX`, `muzzleFlareSpawnable : Spawnable`, `spawnableC
 
 The NPC audio profile (what the Extended NPC wizard writes as "Audio Profile"). Banks in order: `agro`, `unAgro`, `painSmall`, `painBig`, `death`, `jumpCharge`, `jump`, `smallEffort`, `mediumEffort`, `largeEffort`, `attack1`, `attackLand1`, `attack2`, `impactHead`, `impactSpine`, `impactLimb` are `AudioClip[]`; `dotLoop1`, `agroMovementLoop`, and `movementLoop` are single `AudioClip` fields. Plus `pitchMultiplier`, `impactSource: AudioSource`, and private `_mouthSource`, `_loopSource`, `_mapMovement`, `_mapDotLoop`, `_impactCooldownTime`, `_lastImpactImpulse`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSfx.cs:8-53]
 
-Mouth sounds go through `npcVocals`; `impactSource` is a real `AudioSource` on the head/spine (3D by scene setup, not by the managed player); DOT and movement loops are managed and must be started/stopped by the behaviour, not animation events.
+Mouth sounds go through `npcVocals`; `impactSource` is a real `AudioSource` on the head/spine (3D by scene setup, not by the managed player); DOT and movement loops are managed and must be started/stopped by the behaviour, not animation events. Replacing these banks on a cloned donor NPC is covered in [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md) §6; the clone route is [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md).
 
 ### 6.3 Vehicles
 
@@ -18792,6 +18836,8 @@ weights. `NPCFaceAudio` is a spawn decorator wiring `AIBrain` + `BehaviourPowerL
 `TriggerGreeting(int)`/`TriggerGesture(int)` [local: _research/NPCFaceAudio.cs:1-121]; it has no shape
 fields either.
 
+For the donor-clone procedure that reuses these NPC face types, and the audio/clip replacement built on them, see [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md) §4 and [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md).
+
 ### 3.4 Consequence for avatar authors
 
 - A viseme-ready avatar has no consumer: the shapes are dead weight in the bundle and in memory.
@@ -19775,6 +19821,1663 @@ from the log and the on-disk state, not a diagnosis.
 - Doc 06 / doc 14 — code-mod pipeline and recipes (the other distribution channel).
 - Doc 23 — Quest build specifics behind `Pack for Quest`.
 - Doc 25 — LabFusion content sync (not a distribution channel; do not conflate).
+
+
+<!-- ===== 39-custom-npcs-from-donor-ai.md ===== -->
+
+---
+title: Custom NPCs from a donor NPC's AI — runtime clone, reskin, spawn, and pooling
+applies_to: BONELAB 1.744.58126 (Patch 6) / Marrow SDK 1.2.0–1.2.1 / Extended Marrow SDK 1.2.1 / BoneLib 3.1.4
+confidence: high for type/member names, donor barcodes, prefab composition and bundle contents; medium for the runtime clone sequence (IL2CPP method bodies are not readable in the interop assemblies); low for in-game behavior (nothing was spawned or run)
+last_verified: 2026-12-12
+---
+
+# Custom NPCs from a donor NPC's AI
+
+This doc owns the **runtime donor-clone pipeline**: which vanilla NPC to use as the AI/ragdoll donor, what
+the clone inherits, how a code mod spawns and reskins it while preserving behaviour, how custom model and
+audio assets reach the mod, how the result is spawned and pooled, what AI configuration can be overridden,
+and what may not be shipped.
+
+It does **not** own the three NPC authoring routes or the vanilla hierarchy (doc
+[`18-npc-creation.md`](18-npc-creation.md)), the `PuppetMaster`/`AIBrain` field tables (doc
+[`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) §6), the code/content boundary and
+class injection (doc [`20-custom-runtime-components.md`](20-custom-runtime-components.md)), spawn recipes
+(doc [`14-code-mod-recipes.md`](14-code-mod-recipes.md)), the bone/muscle/Animator contract and the exact
+mesh/audio replacement procedure (doc [`40-npc-model-and-audio-replacement.md`](40-npc-model-and-audio-replacement.md)),
+avatar face/eye behavior (doc [`37-avatar-animation-and-face-tracking.md`](37-avatar-animation-and-face-tracking.md)),
+or the audio data-card model (doc [`32-audio-and-vfx.md`](32-audio-and-vfx.md)). Link, don't duplicate.
+
+**Evidence basis.** Barcodes and titles were read from the shipped content pallet JSON. Prefab composition
+(GameObjects, `SkinnedMeshRenderer` counts, `Animator`/`NavMeshAgent` counts, component class names, muscle
+counts, config objects) was read from the shipped spawnable bundles with UnityPy 1.25.4 (read-only). Type
+and member surfaces come from the Extended dummies and the game interop assemblies. **No Unity Editor run
+and no BONELAB spawn test were performed for this doc**; every behavioral statement below is either
+source-visible metadata or explicitly marked `[INFERENCE]`.
+
+## TL;DR
+
+- **Clone the donor by spawning it, not by copying the prefab.** The vanilla prefab is not in your project,
+  its assets are not in your catalog, and it cannot be redistributed. Spawning the installed crate always
+  yields the current, fully wired NPC. [local: `nullbody.bundle`] [local: `SLZ.BONELAB.Content.pallet.json`]
+- **The donor gives you a complete NPC:** `AIBrain` + `PuppetMasta.BehaviourPowerLegs` (or
+  `BehaviourCrablet`/`BehaviourOmniwheel`), a `PuppetMaster` ragdoll with 2–17 muscle bodies, the
+  `LiteLoco`/`AgentLinkControl` navigation stack, the inline `sensors`/`health`/`sfx`/`ik`/`faceAnim`/
+  `handPoser` sub-behaviours, `VisualDamageController`, `MarrowEntity`, and `Poolee`. Reskinning touches
+  the visual hierarchy and the clip fields, nothing else. [local: `nullbody.bundle`] [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BehaviourBaseNav.cs:55-59]
+- **Preserve the physics branch and the animated target root.** `PuppetMaster.targetRoot` points at the
+  donor's animated skeleton (`brettEnemy@neutral` on Null Body); every `Muscle.target` reads from it.
+  Reparenting or disabling it produces a T-pose or an exploding ragdoll. The visible skin is a separate
+  render chain bound to the **`Physics` ragdoll bodies**, and that is what you replace. [local: `nullbody.bundle`]
+- **Four registration routes:** direct `AssetSpawner` spawn; a BoneLib/BoneMenu button; a
+  `CrateSpawner`-placed donor plus a detour/patch that reskins on spawn; or a custom pallet prefab carrying
+  an injected component that spawns the donor for you. Each is a different ownership/persistence contract.
+- **Custom assets reach the mod three ways:** an embedded `AssetBundle` in the DLL, a loose `AssetBundle`
+  next to the DLL, or a packed pallet asset loaded through `MarrowAsset`/`MonoDisc`. Only the last one gives
+  you the warehouse/catalog/unload path.
+- **AI overrides:** `SpawnAISettings.overrideConfig` only runs through a `CrateSpawner` decorator; a
+  direct-spawn clone must call `AIBrain.SetBaseConfig` or `BehaviourBaseNav.ApplyOverrideConfig`.
+  `AIBrain.dontClearBaseConfig` controls whether the baked prefab config survives pool reuse. A partial
+  `BaseEnemyConfig` (zeroed `UsageSettings`/`healthSettings`) disables muscles on reactivation.
+- **Ship your model, materials, and clips — never the donor's.** Donor prefabs, controllers, clips, textures,
+  and the config asset are Stress Level Zero content; a pallet that embeds them is redistribution.
+
+## 1. Donor catalog
+
+All barcodes and titles below are crate entries in the shipped `SLZ.BONELAB.Content` pallet, and the
+bone/muscle/behaviour columns come from the matching bundle in
+`.../StreamingAssets/aa/StandaloneWindows64/bonelabcontent_spawnables_assets_spawnable/`.
+
+| Donor | Barcode | Behaviour class | Muscle bodies | Visual/rig footprint | Good for |
+|---|---|---|---:|---|---|
+| Null Body | `c1534c5a-d82d-4f65-89fd-a4954e756c6c` | `PuppetMasta.BehaviourPowerLegs` | 17 | 263 GOs, 4 LOD SMRs, 2 Animators, 1 NavMeshAgent, `EyeAndHeadAnimator`, `FootstepSFX` | Baseline humanoid; the canonical reference prefab |
+| Null Body Agent | `c1534c5a-0e54-4d5b-bdb8-31754e756c6c` | `BehaviourPowerLegs` | 17 | Same shape as Null Body | Same AI/rig; alternate skin |
+| Null Body Corrupted | `c1534c5a-2775-4009-9447-22d94e756c6c` | `BehaviourPowerLegs` | 17 | Same shape as Null Body | Same AI/rig; corrupted skin/fx |
+| Ford | `c1534c5a-3fd8-4d50-9eaf-0695466f7264` | `BehaviourPowerLegs` | 17 | 323 GOs, 24 SMRs (face/hair/hands), 1 Animator, `EyeAndHeadAnimator` | Humanoid with the most complete face/hand art |
+| Peasant Null / Female A–C / Male A–C | `SLZ.BONELAB.Content.Spawnable.NPCPeasantNull` / `…NPCPeasantFemL/M/S` / `…NPCPeasantMaleL/M/S` | `BehaviourPowerLegs` | 17 | 265 GOs, 8 SMRs, 1 Animator, `EyeAndHeadAnimator` (Peasant Female B — `…NPCPeasantFemM`: 269 GOs, 12 SMRs) | Humanoid with alternate proportions |
+| Security Guard | `SLZ.BONELAB.Content.Spawnable.NPCSecurityGuard` | `BehaviourPowerLegs` | 17 | 265 GOs, 8 SMRs, 1 Animator | Humanoid with a uniform silhouette |
+| Early Exit Zombie | `c1534c5a-2ab7-46fe-b0d6-7495466f7264` | `BehaviourPowerLegs` | 17 | 267 GOs, 8 SMRs, 1 Animator | Humanoid, horror skin |
+| Skeleton / Steel / Fire Mage | `c1534c5a-de57-4aa0-9021-5832536b656c` / `c1534c5a-a750-44ca-9730-b487536b656c` / `c1534c5a-bd53-469d-97f1-165e4e504353` | `BehaviourPowerLegs` | 17 | 267 GOs, 4 SMRs, 2 Animators | Humanoid, non-flesh silhouette |
+| Crablet | `c1534c5a-4583-48b5-ac3f-eb9543726162` | `SLZ.Bonelab.BehaviourCrablet` | 9 | 76 GOs, 1 SMR, 1 Animator | Low, non-humanoid crawler |
+| Crablet Plus | `c1534c5a-af28-46cb-84c1-012343726162` | `BehaviourCrablet` | 9 | 85 GOs, 1 SMR, 1 Animator | Same behaviour, larger/stronger variant |
+| Null Rat | `c1534c5a-ef15-44c0-88ae-aebc4e756c6c` | `SLZ.Bonelab.BehaviourOmniwheel` | 2 | 31 GOs, 2 SMRs, 2 Animators, **no `AgentLinkControl`** | Tiny wheeled pest; minimal hierarchy |
+| Omni Projector | `c1534c5a-9c8a-47b8-8ceb-70b3456e656d` | `BehaviourOmniwheel` | 6 | 233 GOs, 2 SMRs, 3 Animators, `Gun` + `GunSFX` | Wheeled **armed** NPC |
+| Omni Projector Hazmat | `c1534c5a-7c6d-4f53-b61c-e4024f6d6e69` | `BehaviourOmniwheel` | 6 | Same as Omni Projector | Armed variant |
+| Cultist | `SLZ.BONELAB.Content.Spawnable.NPCCultist` | `BehaviourOmniwheel` | 6 | 312 GOs, 3 SMRs, 4 Animators, `Gun` + `GunSFX` | Armed humanoid-shaped omniwheel |
+| Omni Turret | `c1534c5a-0df5-495d-8421-75834f6d6e69` | `BehaviourOmniwheel` (`prefabConfig = OmniTurret_Default_1`) | 4 | 69 GOs, 0 SMRs, 2 Animators, `Gun` + `GunSFX` | Fixed gun platform |
+| Void Turret | `c1534c5a-290e-4d56-9b8e-ad95566f6964` | `BehaviourOmniwheel` | 4 | 43 GOs, 0 SMRs, `Gun` + `GunSFX` | Fixed gun platform |
+| Target Rat | `SLZ.BONELAB.Content.Spawnable.TargetRat` | none (`Poolee` only) | 0 | 63 GOs, no brain | **Not** an AI donor; a target prop |
+
+Sources: barcodes/titles `[local: N:\<BONELAB_INSTALL>\...\StreamingAssets\aa\StandaloneWindows64\SLZ.BONELAB.Content.pallet.json]`;
+counts and classes `[local: ...\bonelabcontent_spawnables_assets_spawnable\{nullbody,ford,peasantnull,crablet,nullrat,cultist,omniprojector,omniturret,voidturret}.bundle]`;
+BoneLib's NPC list also enumerates the same set `[local: Mods/BoneLib.dll → BoneLib.CommonBarcodes.NPCs]`.
+`CommonBarcodes.NPCs.All` is the practical startup list for a donor picker; it includes the GUID and
+semantic barcode forms. `[local: Mods/BoneLib.dll → CommonBarcodes.NPCs.All]`
+
+**Which donor to pick.** For a humanoid custom character, use **Null Body** (clean 4-LOD visual split,
+2 Animators, complete `EyeAndHeadAnimator`/`FootstepSFX`) or **Ford** (most complete face/hand art). Use
+Crablet/Null Rat/Omniwheel donors only if the custom model is genuinely non-humanoid: their behaviour
+classes are not `BehaviourPowerLegs`, and no amount of mesh work turns them into a biped.
+
+**What "inherit" means here.** A spawned donor already satisfies every serialized reference in the NPC:
+`AIBrain.behaviour` points at the concrete behaviour component, `AIBrain.puppetMaster` points at the
+`Physics` branch's `PuppetMaster`, the `PuppetMaster.muscles[]` targets point at the animated skeleton, and
+`Poolee`/`MarrowEntity` already know the instance. Nothing needs to be rewired for a reskin; rewiring is
+what breaks it. [local: `nullbody.bundle`] [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/AIBrain.cs:89-93]
+
+## 2. What the clone inherits — preserve map
+
+| Layer | Donor objects (Null Body names) | Clone rule |
+|---|---|---|
+| Brain / state | `AIBrain` on the root: `behaviour`, `puppetMaster`, `dontClearBaseConfig`, `isDead`, `onDeathDelegate`/`onResurrectDelegate`/`onNPC_DeathDelegate` | **Preserve.** Hook the delegates for custom death/respawn logic; do not replace the brain. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/AIBrain.cs:89-112] |
+| Behaviour | `AiRig/BehaviourPowerLegs` (`PuppetMasta.BehaviourPowerLegs`); inline `sensors`, `health`, `sfx`, `ik`, `faceAnim`, `handPoser`; `overrideConfig`/`prefabConfig`; `eyeTran`, `standingIdle`, `spawnable` | **Preserve** the component and its target references. Replace only clip arrays and, deliberately, config values. [local: `nullbody.bundle`] [src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/SubBehaviourFaceanim.cs:30-32] |
+| Navigation | `AgentLinkControl` on the root; `NavMeshAgent`; `AiRig` (`LiteLoco` + `LocoController` components) | **Preserve.** Removing `AgentLinkControl` or the agent silently disables chase/traversal. Null Rat has no `AgentLinkControl`, so do not add one blindly. |
+| Ragdoll | `Physics/PuppetMaster`: `targetRoot`, `state`, `mode`, `muscles[17]`, `mappingWeight`, `muscleWeight`, `muscleSpring`, `muscleDamper`, joint anchors | **Preserve.** `targetRoot` is `brettEnemy@neutral` on Null Body. Do not reparent, disable, or re-scale it. [local: `nullbody.bundle`] [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/PuppetMaster.cs:601-659] |
+| Body physics | 17 × `Rigidbody` + `ConfigurableJoint` + capsule/box collider + `Muscle` + `MuscleCollisionBroadcaster` + `MarrowBody`/`MarrowJoint` + `ImpactProperties` + `InteractableHost`/`Grip` + `Tracker` (18 total: 17 bodies + 1 root proxy) | **Preserve.** Adding/removing bodies invalidates `MarrowEntity`'s cached `_bodies`/`_joints` and the joint graph. |
+| Entity / pool | `Poolee` on the root; `MarrowEntity` with `_tags`, `_behaviours`, `_bodies`, `_joints`, `_anchorBody`, `_originalScale`; `Tags = SLZ.Marrow.BoneTag.Being` | **Preserve.** Despawn through `Poolee`/`AssetSpawner`, never `Object.Destroy`. [local: `nullbody.bundle`] |
+| Damage | `VisualDamageController` on the root (`Renderers`, `meshScaleFactor`, `hitScaleFactor`); 17 × `VisualDamageReceiver`; hit points on the behaviour's inline `health` (`SubBehaviourHealth.maxHitPoints`, `maxAppendageHp`, `aggression`, `irritability`) | Preserve `VisualDamageController`; re-point its `Renderers` at your renderers. There is **no** `Health` component to fetch — `GetComponent<Health>()` returns null on a donor. |
+| Visuals | `char_voidNullmen` (4 LOD SMRs with `SkinnedBoneRebind`), `brettEnemy@neutral` (animated target rig + `EyeAndHeadAnimator`) on Null Body; `geoGrp` on Ford | **Replaceable** only by doc 40's procedure. Hide donor SMRs; keep both the `Physics` bodies and the animated target rig; bind your renderer's bones to the `Physics` bodies. [local: `nullbody.bundle`] |
+| Audio | inline `sfx` (`SubBehaviourSfx`: `agro`, `unAgro`, `painSmall`, `painBig`, `death`, effort/attack/impact banks, loops, `impactSource`) and `FootstepSFX` (`walkConcrete`, `runConcrete`, overrides) | **Replaceable** by assigning clip arrays. See doc 40 for the full map; doc 32 for `MonoDisc`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSfx.cs:10-53] |
+| Face / eyes | inline `faceAnim` (`faceAnimEnabled`, `mouthTran`, face event clips), `EyeAndHeadAnimator`, `Jaw_M` muscle | **Replaceable** within the donor's contract; jaw/eye constraints are doc 40 and doc 37. |
+
+In the shipped donor, `sensors`, `health`, `sfx`, `ik`, `faceAnim`, and `handPoser` are **inline
+serialized objects of the behaviour**, not separate `MonoBehaviour`s: the `BehaviourBaseNav` wrapper
+exposes them as properties (`sensors`, `health`, `sfx`) and `BehaviourPowerLegs` exposes `ik`,
+`faceAnim`, `handPoser`. Doc 18's manual-authoring step describes adding sub-behaviour components for a
+from-scratch build; on a runtime clone, assign the existing objects' fields and do not add or remove
+components. `[game: Il2CppSLZ.Marrow.dll → BehaviourBaseNav/SubBehaviourSfx]`
+`[game: Assembly-CSharp.dll → BehaviourPowerLegs]` `[local: nullbody.bundle]`
+
+Two consequences drive the rest of this doc:
+
+1. A reskin is a **renderer/clip swap on an already-working object**, not a prefab rebuild. Every field
+   that makes the NPC an NPC is already serialized and bound.
+2. The clone is a **runtime instance of a pooled template**. Anything you add to it is shared by every
+   reuse of that pool slot unless you guard or undo it.
+
+## 3. The runtime clone sequence
+
+The sequence below is compile-shaped against the IL2CPP wrapper assemblies (`Il2CppSLZ.Marrow.dll`,
+`Assembly-CSharp.dll`, `UnityEngine.*Module.dll`, `Il2CppUniTask.dll`). It was not compiled or run in this
+wave; treat it as a recipe, not a tested artifact. The exact mesh/muscle/Animator work is doc 40.
+
+### 3.1 Order of operations
+
+1. **Wait for the warehouse.** `AssetWarehouse.Instance` is null until `InitAsync`. `TryGetCrate<T>` reads
+   the inventory registry and does **not** test `ready`, and that registry fills during
+   `LoadInitialPalletsAsync` before `ready` is set — a crate can resolve while `ready == false`. Gate on
+   `AssetWarehouse.ready` (or `AssetWarehouse.OnReady`/`Hooking.OnWarehouseReady`) rather than expecting
+   `TryGetCrate` to fail. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AssetWarehouse.cs:126]
+2. **Build and register the spawnable.** `Spawnable { crateRef = new SpawnableCrateReference(barcode) }`;
+   `AssetSpawner.Register` once per `Spawnable` (BoneLib does this too). [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Pool/AssetSpawner.cs:30] [local: Mods/BoneLib.dll → HelperMethods.SpawnCrate]
+3. **Spawn asynchronously** when you need the handle: `Poolee p = await AssetSpawner.SpawnAsync(...)`.
+   The synchronous `Spawn` gives you callbacks only, not a despawn handle.
+4. **Sanity-check the instance before touching it.** Require `AIBrain`, non-null `behaviour` and
+   `puppetMaster`, and a `PuppetMaster.targetRoot` with an `Animator`. If any is missing, log and despawn;
+   do not half-reskin.
+5. **Hide donor visuals; do not delete the animated rig.** Iterate `SkinnedMeshRenderer` under the root and
+   disable them. This also removes the donor's LOD renderers without disturbing the bone hierarchy.
+6. **Attach your visual** under the donor root, then run doc 40's rebind: map your mesh bones to the
+   `Physics` ragdoll bodies (the animated target rig only drives the muscles). Do not parent the visual
+   under `Physics` or replace `AiRig`.
+7. **Replace clips** by assigning the inline `sfx` fields and `FootstepSFX` banks. Do not add a second
+   `AudioSource` unless doc 40's routing section says the bank needs one.
+8. **Optionally apply an AI config** (§6). Prefer `SetBaseConfig` over editing many public fields.
+9. **Record the instance** so a pooled respawn does not double-apply. Use a named marker child (or a
+   component), not a bare `GetInstanceID()` set; see §7.
+10. **Despawn through the pool** with `AssetSpawner.Despawn(poolee)` (or `poolee.Despawn()`), never
+    `Object.Destroy`.
+
+### 3.2 Compile-shaped skeleton
+
+```csharp
+// compile-shaped: IL2CPP wrapper API, not compiled or run in this wave.
+using Cysharp.Threading.Tasks;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Il2CppSLZ.Marrow.AI;
+using Il2CppSLZ.Marrow.Data;
+using Il2CppSLZ.Marrow.Pool;
+using Il2CppSLZ.Marrow.PuppetMasta;
+using Il2CppSLZ.Marrow.Warehouse;
+using MelonLoader;
+using UnityEngine;
+
+public static class DonorClone
+{
+    public const string NullBody = "c1534c5a-d82d-4f65-89fd-a4954e756c6c";
+
+    public static async UniTask<Poolee> Spawn(string barcode, Vector3 pos, Quaternion rot,
+        GameObject visualPrefab, AudioClip[] painSmall)
+    {
+        if (!AssetWarehouse.ready || AssetWarehouse.Instance == null ||
+            !AssetWarehouse.Instance.TryGetCrate<SpawnableCrate>(new Barcode(barcode), out _))
+            return null;
+
+        var spawnable = new Spawnable
+        {
+            crateRef = new SpawnableCrateReference(barcode),
+            policyData = null
+        };
+        if (!spawnable.IsValid())
+            return null;
+
+        AssetSpawner.Register(spawnable);
+        Poolee poolee = await AssetSpawner.SpawnAsync(
+            spawnable, pos, rot,
+            new Il2CppSystem.Nullable<Vector3>(Vector3.one),
+            null,            // parent
+            ignorePolicy: false,
+            groupID: null);
+
+        if (poolee == null)
+            return null;
+
+        Apply(poolee.gameObject, visualPrefab, painSmall);
+        return poolee;
+    }
+
+    public static void Apply(GameObject donor, GameObject visualPrefab, AudioClip[] painSmall)
+    {
+        AIBrain brain = donor.GetComponent<AIBrain>();
+        if (brain == null || brain.behaviour == null || brain.puppetMaster == null)
+        {
+            MelonLogger.Warning("[NPC] donor is not a wired NPC");
+            return;
+        }
+
+        BehaviourBaseNav behaviour = brain.behaviour;   // concrete PowerLegs/Crablet/Omniwheel
+        Transform animatedRoot = brain.puppetMaster.targetRoot;
+        if (animatedRoot == null || animatedRoot.GetComponent<Animator>() == null)
+        {
+            MelonLogger.Warning("[NPC] donor has no animated target root");
+            return;
+        }
+        if (visualPrefab == null)
+        {
+            MelonLogger.Warning("[NPC] no custom visual assigned");
+            return;
+        }
+        if (donor.transform.Find("__CustomVisual") != null)
+            return;                                    // this pooled instance is already reskinned
+
+        // 1. hide the donor skin, keep the skeleton
+        foreach (SkinnedMeshRenderer smr in donor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            smr.enabled = false;
+
+        // 2. attach the custom visual; doc 40 rebinds it to the Physics ragdoll bodies
+        GameObject visual = Object.Instantiate(visualPrefab, donor.transform, false);
+        visual.name = "__CustomVisual";
+        // Rebind(visual, animatedRoot, behaviour);   // doc 40, §3-4
+
+        // 3. replace one clip bank (full bank list: doc 40, §5)
+        if (painSmall != null && painSmall.Length > 0)
+            behaviour.sfx.painSmall = new Il2CppReferenceArray<AudioClip>(painSmall);
+
+        // 4. do NOT touch brain.dontClearBaseConfig / prefabConfig unless §6 says so
+    }
+}
+```
+
+API facts used above: `AIBrain.behaviour` is `SLZ.Marrow.PuppetMasta.BehaviourBaseNav` and
+`AIBrain.puppetMaster` is `PuppetMaster` `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/AIBrain.cs:89-93]`;
+`BehaviourBaseNav` exposes `sfx`, `sensors`, `health`, `prefabConfig` and `overrideConfig` as public
+properties in the game wrapper `[game: Il2CppSLZ.Marrow.dll]`; `SubBehaviourSfx.painSmall` is
+`AudioClip[]` `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSfx.cs:10-53]`;
+`PuppetMaster.targetRoot` is a `Transform` `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/PuppetMaster.cs:601-659]`.
+
+**Why hide rather than destroy.** The donor's `SkinnedMeshRenderer`s carry `SkinnedBoneRebind`
+(`SLZ.Marrow.PuppetMasta.SkinnedBoneRebind`, fields `bones`, `rebindBone`, `skinnedMeshRenderer`,
+`meshToRead`, `meshToWrite`, `RebindTool()`), which is the game's own mechanism for driving a renderer
+skeleton from the **`Physics` ragdoll bodies** (the `bones[]` array holds `Physics/*` transforms; the
+animated target rig only drives the muscles). Leaving the components in place and disabling only the
+renderers keeps that machinery available for inspection and avoids destroying LOD/visibility state the
+rest of the prefab may reference. `[game: Il2CppSLZ.Marrow.dll → SkinnedBoneRebind]` `[local: nullbody.bundle]`
+
+**Do not use the donor's own visual root as the new visual root's parent** unless doc 40's measurements
+match: Null Body splits the head/gaze animator (`brettEnemy@neutral`) from the body skin
+(`char_voidNullmen`), while Ford keeps the face/hair/hand SMRs under `brettEnemy@neutral/geoGrp`. A
+single "attach to the first renderer's parent" rule is wrong for one of them. Parent under the NPC root
+and let doc 40's rebind select bones. `[local: nullbody.bundle]` `[local: ford.bundle]`
+
+### 3.3 What not to touch (checklist)
+
+- `PuppetMaster.targetRoot`, `PuppetMaster.muscles[]`, every `Muscle.target`, joint anchors, and the
+  `Physics` hierarchy.
+- `AIBrain.behaviour`, `AIBrain.puppetMaster`, `AIBrain.dontClearBaseConfig`, `isDead`.
+- `AgentLinkControl` (`navAgent`, `brain`, `baseBehaviour`, `legBehaviour`, `_puppet`, rigidbody/joint
+  arrays) and the `NavMeshAgent`.
+- `MarrowEntity._bodies`, `_joints`, `_behaviours`, `_anchorBody`, `_tags`, `_originalScale`.
+- `Poolee` and its `SpawnableCrate` reference.
+- `VisualDamageController.Renderers` unless you are deliberately re-pointing damage feedback at your
+  renderers.
+
+## 4. How custom assets reach the mod
+
+Three delivery mechanisms; they differ in who owns the Addressables catalog and the unload path.
+
+### 4.1 Embedded `AssetBundle` in the DLL
+
+BoneLib exposes the whole path: `HelperMethods.LoadEmbeddedAssetBundle(Assembly, string)` reads the
+manifest resource, copies it to a `MemoryStream`, and calls `AssetBundle.LoadFromMemory`;
+`LoadPersistentAsset<T>(this AssetBundle, string)` calls `LoadAsset(name)`, sets `hideFlags = 32`
+(`DontUnloadUnusedAsset`), and `TryCast<T>()`. `[local: Mods/BoneLib.dll → HelperMethods.LoadEmbeddedAssetBundle/LoadPersistentAsset]`
+
+```csharp
+// compile-shaped: recipe 8 in doc 14, reduced to the load step.
+using System.Reflection;
+using BoneLib;
+using MelonLoader;
+using UnityEngine;
+
+AssetBundle bundle = HelperMethods.LoadEmbeddedAssetBundle(
+    Assembly.GetExecutingAssembly(), "mymod.npcvisuals");
+if (bundle == null)
+{
+    MelonLogger.Error("[NPC] embedded bundle missing");
+    return;
+}
+GameObject visualPrefab = bundle.LoadPersistentAsset<GameObject>("Assets/MyNpc/MyNpc.prefab");
+AudioClip[] pain = { bundle.LoadPersistentAsset<AudioClip>("Assets/MyNpc/pain_small.ogg") };
+```
+
+Project requirements: reference `UnityEngine.AssetBundleModule.dll`; add
+`<EmbeddedResource Include="Resources\npcvisuals" LogicalName="mymod.npcvisuals" />`; build the bundle with
+`BuildPipeline.BuildAssetBundles(..., BuildTarget.StandaloneWindows64,
+BuildAssetBundleOptions.ChunkBasedCompression, ...)` in Unity **2021.3.16f1**. Full recipe and csproj:
+doc [`14-code-mod-recipes.md`](14-code-mod-recipes.md) recipe 8.
+
+Trade-offs: one-file distribution, no content project for the player, assets never appear in the
+warehouse. But shaders/materials are the trap — a URP/Lit material whose shader is not in the bundle (or
+not a game shader) renders magenta; include the shader dependency or use a game-shipped shader. Unity's
+own bundle dependency tracking only helps if dependent assets are in the same build.
+
+### 4.2 Loose `AssetBundle` next to the DLL
+
+```csharp
+// compile-shaped.
+using System.IO;
+using MelonLoader;
+using UnityEngine;
+
+string path = Path.Combine(
+    Path.GetDirectoryName(typeof(MyMod).Assembly.Location) ?? "Mods",
+    "mymod.npcvisuals");
+AssetBundle bundle = AssetBundle.LoadFromFile(path);
+if (bundle == null)
+    MelonLogger.Error($"[NPC] failed to load bundle at {path}");
+```
+
+Trade-offs: fastest iteration (rebuild the bundle, restart, no DLL re-embed), and the bundle can be large
+without bloating the DLL. But it is a second artifact to install/update, it is platform-specific
+(`StandaloneWindows64`), and a mod-manager/repository installs only the DLL unless the repository ships
+both. `AssetBundle.LoadFromFile` also requires the file to be a real bundle for the current player, not an
+editor bundle.
+
+### 4.3 Packed pallet asset (warehouse / Addressables)
+
+This is the only route that gives you a catalog, manifest, barcode, unload, and mod-manager discovery.
+
+- **Model:** pack a prefab as a `SpawnableCrate` main asset (or any `GameObjectCrate`). At runtime,
+  `AssetWarehouse.Instance.TryGetCrate<SpawnableCrate>(new Barcode("Author.Pallet.Spawnable.Visual"), out SpawnableCrate crate)`
+  then `GameObject prefab = await crate.LoadAssetAsync();` — `CrateT<T>.LoadAssetAsync()` forwards to
+  `MainAsset.LoadAssetAsync<T>()`. `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Crate.cs:151-176]` `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/MarrowAsset.cs:118]`
+- **Audio:** pack one `MonoDisc` per clip (a **bundled** data card; `IsBundledDataCard() => true`, packs
+  the clip under key `"AudioClip"`). At runtime `TryGetDataCard<MonoDisc>(barcode, out MonoDisc disc)` and
+  `disc.AudioClip.LoadAsset(cb)` / `LoadAssetAsync()`. `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/MonoDisc.cs:12]` `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/MarrowAsset.cs:118-158]`
+- **Config:** `BaseEnemyConfig`/`NPCProfile`/`EncounterProfile` are plain `ScriptableObject`s, not
+  `DataCard`s. A pallet exposes only `Crate`/`DataCard` by barcode; an SO rides along as a dependency of
+  the crate that references it and is reachable only through that crate's loaded asset. A
+  `SpawnGroup`/`NPCProfile` asset can be referenced by a packed prefab field, but a code mod that needs a
+  config should construct one at runtime (§6).
+  `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/NPCProfile.cs:8-12]`
+
+```csharp
+// compile-shaped: warehouse load, then use as a visual or as a spawnable crate.
+using Il2CppSLZ.Marrow.Warehouse;
+using UnityEngine;
+
+if (AssetWarehouse.Instance.TryGetCrate<SpawnableCrate>(
+        new Barcode("Author.MyNpc.Spawnable.Visual"), out SpawnableCrate crate))
+{
+    GameObject visualPrefab = await crate.LoadAssetAsync();
+    // hand visualPrefab to DonorClone.Apply(...)
+}
+```
+
+Trade-offs: requires a content project and a packed pallet for every art iteration, and the pallet must be
+built for the same game/SDK version. The payoff is that the assets are in a catalog: `MarrowAsset` resolves
+dependencies (materials/shaders packed with the prefab), the warehouse can unload the pallet, and the
+content is discoverable by the mod menu. `MarrowAsset` loads by GUID through
+`Addressables.LoadAssetAsync<T>(AssetGUID)`, so a GUID that is not in a loaded catalog fails; a loose
+bundle sidesteps the warehouse entirely. `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/MarrowAsset.cs:80-90]`
+
+**Do not ship a `BaseEnemyConfig` from a donor.** The donor's config asset (for example
+`NullBody_3mVision_1`) lives in the shipped bundle and is referenced by `BehaviourBaseNav.prefabConfig`;
+copying its values into a new asset is fine, redistributing the asset is not (§8).
+
+## 5. Spawn and registration paths
+
+Four practical ways to get the clone into the game. They are not interchangeable: each decides who owns
+the object's lifetime and whether the player can find/save it.
+
+| Path | What the player sees | Lifetime owner | Content needed | Best for |
+|---|---|---|---|---|
+| A. Direct `AssetSpawner` | Nothing unless your code places it | Your mod (`Poolee`) | None | Scripted encounters, debug, mod-driven events |
+| B. BoneMenu button | A menu entry that spawns at the hand | Your mod (fire-and-forget callback) | None | Player-facing "spawn my NPC" toy |
+| C. `CrateSpawner` + detour/patch | The level's normal spawner spawns a reskinned donor | The level's `CrateSpawner`/`SpawnGroup` | A level using a donor barcode | Retrofitting existing levels/encounters |
+| D. Injected component on a custom pallet prefab | A new spawnable crate in the menu/level | The wrapper prefab's `Poolee` plus the donor's | Pallet + code mod | A first-class custom spawnable with its own barcode |
+
+### A. Direct spawn
+
+Use §3.2. The mod owns the `Poolee` and must despawn it. `Spawnable.policyData = null` means the spawn
+goes through the pool with no `SpawnPolicy` limits; `ignorePolicy: true` bypasses policy entirely and
+bypasses the `_pooleeToPolicy` bookkeeping, so prefer `false` + a real policy for anything persistent.
+`[INFERENCE]` for the `_pooleeToPolicy` detail.
+[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Pool/AssetSpawner.cs:30] [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Data/SpawnPolicyData.cs:8]
+
+### B. BoneMenu button
+
+BoneMenu pages are created from `Page.Root`; a button is `CreateFunction(name, color, Action)`. Spawn with
+BoneLib's `HelperMethods.SpawnCrate`, whose `spawnAction` receives the spawned `GameObject`; pass
+`Vector3.one` because the default `scale` is `default(Vector3)` (zero). [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Pool/AssetSpawner.cs:30] [local: Mods/BoneLib.dll → HelperMethods.SpawnCrate]
+
+```csharp
+// compile-shaped: BoneMenu page + donor spawn.
+using BoneLib;
+using BoneLib.BoneMenu;
+using MelonLoader;
+using UnityEngine;
+
+internal static class MyAssets          // filled once by the loader in §4
+{
+    internal static GameObject Visual;
+    internal static AudioClip[] PainSmall;
+}
+
+public static class NpcMenu
+{
+    public static void Build(Page root)
+    {
+        Page page = root.CreatePage("My NPCs", Color.cyan);
+        page.CreateFunction("Spawn Null Body clone", Color.white, () =>
+        {
+            if (!Player.HandsExist)
+                return;
+            Transform hand = Player.RightHand.transform;
+            HelperMethods.SpawnCrate(
+                DonorClone.NullBody,
+                hand.position + hand.forward * 0.6f,
+                hand.rotation,
+                Vector3.one,
+                ignorePolicy: false,   // honour the crate's SpawnPolicyData; §7 rule 5
+                spawnAction: go => DonorClone.Apply(go, MyAssets.Visual, MyAssets.PainSmall),
+                despawnAction: go => MelonLogger.Msg($"[NPC] despawned {go.name}"));
+        });
+    }
+}
+```
+
+`MyAssets` is a small static holder for the already-loaded visual prefab and clip array (§4). Note that
+BoneLib's `SpawnCrate` wraps the callbacks and does not return the `Poolee`; if you need a despawn handle,
+use the §3.2 `AssetSpawner.SpawnAsync` path instead. Trade-offs: discoverable and cheap, but the button does not create a save entry or a `CrateSpawner`
+relationship; `SpawnCrate` also does not return the `Poolee`, so keep the `despawnAction`/a registry if you
+need to clean up. Menu/snippet details: doc [`30-ui-and-bonemenu.md`](30-ui-and-bonemenu.md) §6.3 and doc
+[`14-code-mod-recipes.md`](14-code-mod-recipes.md) recipes 1–2.
+
+### C. `CrateSpawner` + a detour/patch
+
+If the level already contains a `CrateSpawner` pointing at a donor barcode (the "safest route" in doc 18),
+the mod can reskin every instance that spawner produces. The game's own decorator contract is
+`SpawnDecorator` (`MonoBehaviour` with `OnSpawn(GameObject)`, `OnDespawn(GameObject)`,
+`_crateSpawner`); `SpawnAISettings` is the built-in AI decorator and also has `OnSpawn`,
+`PostReactivate(BehaviourBaseNav)`, `OnDeath(AIBrain)`. `[game: Il2CppSLZ.Marrow.dll → SpawnDecorator/SpawnAISettings]`
+`SpawnAISettings` runs only when the spawn comes from a `CrateSpawner`; that is `[INFERENCE]` from
+`SpawnDecorator._crateSpawner` plus the hook names, and it is the reason §6.3 directs direct spawns to
+`SetBaseConfig`. `[INFERENCE]`
+`[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/SpawnAISettings.cs:13-58]`
+
+Two implementations:
+
+1. **Injected `SpawnDecorator` (preferred, needs content).** Author a custom decorator deriving from
+   `SpawnDecorator`, add it to the `CrateSpawner` in the level, and implement `OnSpawn` to call the reskin.
+   The type must be injected and the prefab must carry the authoring dummy (doc 20 §4).
+2. **Harmony/detour patch (no content).** Patch a spawn-side method and filter by the spawned object's
+   crate barcode. MelonLoader's Il2CppInterop Harmony support detours the native entry for patched
+   wrapper methods; this is the same mechanism doc 14 uses to patch `Gun.OnFire`, with the caveat that
+   transpiling native logic is not reliable and inlined call sites may be missed. `[local: _research/recipes → Recipe04]`
+
+```csharp
+// compile-shaped: detour-style postfix. Filter by crate before reskinning.
+using HarmonyLib;
+using Il2CppSLZ.Marrow.Pool;
+using Il2CppSLZ.Marrow.Warehouse;
+using MelonLoader;
+using UnityEngine;
+
+[HarmonyPatch(typeof(CrateSpawner), "OnPooleeSpawn")]
+internal static class DonorCratePatch
+{
+    private static void Postfix(GameObject go)
+    {
+        Poolee poolee = go.GetComponent<Poolee>();
+        if (poolee == null || poolee.SpawnableCrate == null)
+            return;
+        if (poolee.SpawnableCrate.Barcode.ID != DonorClone.NullBody)
+            return;
+        DonorClone.Apply(go, MyAssets.Visual, MyAssets.PainSmall);
+    }
+}
+```
+
+`Poolee.SpawnableCrate` and `Scannable.Barcode` are the public handles; `Barcode.ID` is the string form.
+`[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Pool/Poolee.cs:21]` `[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Scannable.cs:51]`
+`[src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Barcode.cs:16]`
+
+Trade-offs: works with existing levels and `SpawnGroup`/`Encounter` content, and the level owns spawn
+counts/despawn. But a patch sees **every** spawner; filter strictly by barcode or you will reskin every
+Null Body in the game. Pool reuse means the reskin must be idempotent (§7).
+
+### D. Injected component on a custom pallet prefab
+
+Author a prefab whose root carries an injected `MonoBehaviour` (`[RegisterTypeInIl2Cpp]`, matching
+authoring dummy, doc 20 §4). The component spawns the donor on first activation and applies the reskin;
+the prefab itself can be an otherwise empty transform. Pack it as your own `SpawnableCrate` so the player
+gets a real barcode.
+
+```csharp
+// compile-shaped: injected component on a pallet prefab. One donor per wrapper.
+using System;
+using Cysharp.Threading.Tasks;
+using Il2CppInterop.Runtime.InteropTypes.Fields;
+using Il2CppSLZ.Marrow.Pool;
+using MelonLoader;
+using UnityEngine;
+
+[RegisterTypeInIl2Cpp]
+public class DonorNpcSpawner : MonoBehaviour
+{
+    public Il2CppStringField donorBarcode;              // authoring dummy: string
+    public Il2CppReferenceField<GameObject> visualPrefab; // authoring dummy: GameObject
+    private Poolee _donor;
+
+    public DonorNpcSpawner(IntPtr ptr) : base(ptr) { }
+
+    private void OnEnable()
+    {
+        if (_donor != null || string.IsNullOrEmpty(donorBarcode.Value))
+            return;
+        SpawnDonor().Forget();
+    }
+
+    private async UniTask SpawnDonor()
+    {
+        _donor = await DonorClone.Spawn(
+            donorBarcode.Value, transform.position, transform.rotation,
+            visualPrefab.Value, null);   // clips: load and pass here
+    }
+
+    private void OnDisable()
+    {
+        if (_donor != null && !_donor.IsInPool)
+            AssetSpawner.Despawn(_donor);
+        _donor = null;
+    }
+}
+```
+
+Trade-offs: this is the only route that yields a **first-class custom spawnable** — own barcode, BoneMenu
+entry, level placement, `SpawnPolicyData`, and save/level ownership via the wrapper's `Poolee`. The costs
+are the content pipeline, class injection, and a two-object lifetime: the wrapper is pooled by the game,
+the donor is spawned by your component and must be despawned with it (implement `OnDisable`/`OnDestroy`
+and `IPoolable`-style cleanup carefully; `IPoolable` is an IL2CPP interface, so prefer explicit
+`AssetSpawner.Despawn` in your own lifecycle). Doc 20 owns the injection contract; doc 14 recipe 3 owns
+the spawn call.
+
+## 6. AI configuration overrides
+
+There are three layers, and they are not equivalent.
+
+| Layer | Where it lives | When it applies |
+|---|---|---|
+| `BaseEnemyConfig.prefabConfig` | Serialized on the concrete behaviour (`BehaviourBaseNav.prefabConfig`, public in the game wrapper; `protected` in the Extended dummy) | At prefab authoring/instantiation; `BehaviourPowerLegs` reads the five `UsageSettings` from it on mental-state changes |
+| `BehaviourBaseNav.overrideConfig` | Serialized field; also `SpawnAISettings.overrideConfig` | Applied by the spawn path (`SpawnAISettings.OnSpawn`/`PostReactivate`) or explicitly by code |
+| `AIBrain.SetBaseConfig(BaseEnemyConfig)` | Runtime call | Whatever your code calls it; the brain owns `_wasConfigSet`/`dontClearBaseConfig` |
+
+`[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BehaviourBaseNav.cs:55-59]` `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BaseEnemyConfig.cs:60-159]` `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/AIBrain.cs:89-136]`
+
+### 6.1 What `dontClearBaseConfig` actually controls
+
+AIBrain serializes `dontClearBaseConfig` and exposes `SetBaseConfig(BaseEnemyConfig)`. Every humanoid donor
+and the omniwheel/turret donors ship it `0` with `prefabConfig` populated (for example Null Body's
+`NullBody_3mVision_1`), with `overrideConfig` null; **Crablet and Null Rat ship `prefabConfig == null`**, so
+a clone of those must create a config if it wants overrides. The unofficial NPC toolkit sets it to `1` on
+generated NPCs and its validator fails the prefab when it is not `1`, alongside requiring
+`prefabConfig == overrideConfig`. `[local: nullbody.bundle]`
+`[local: online/npc/marrow-npc-toolkit/Packages/com.vergil333.marrow-npc-toolkit.patch6/Editor/MarrowNpcToolkitPatch6NativeInteractionPass.cs]`
+`[local: .../MarrowNpcToolkitPatch6NativeBehaviourValidation.cs]`
+
+The practical contract is: **`false` lets the brain clear/replace the base config on (re)spawn; `true`
+preserves the prefab's baked config across pool reuse.** The exact internal call sequence is not readable
+from the interop wrapper, so treat the mechanism as `[INFERENCE]` and the requirement as behaviorally
+supported by the toolkit. For a clone:
+
+- Leave the donor's value untouched if you are not overriding config. The donor already works.
+- Set it to `true` if you assign a runtime `BaseEnemyConfig` that must survive despawn/respawn of the
+  same pooled instance.
+- Re-apply config on every spawn if you leave it `false` and expect per-spawn values.
+
+### 6.2 Doing it from code
+
+```csharp
+// compile-shaped: snapshot the live donor config, then override a few fields.
+using Il2CppSLZ.Marrow.AI;
+using Il2CppSLZ.Marrow.PuppetMasta;
+using UnityEngine;
+
+// brain/behaviour are the references obtained in §3.2.
+BaseEnemyConfig cfg = ScriptableObject.CreateInstance<BaseEnemyConfig>();
+cfg.ApplyFrom(brain.behaviour);       // read live values, including UsageSettings
+if (cfg.healthSettings == null)       // ApplyFrom may not allocate a missing nested object
+    cfg.healthSettings = new BaseEnemyConfig.HealthSettings();
+
+cfg.healthSettings.maxHitPoints = 50f;
+cfg.healthSettings.aggression = 2f;
+cfg.agroedSpeed = 2.5f;
+cfg.activeRange = 10f;
+
+brain.SetBaseConfig(cfg);             // brain-level application
+// or: brain.behaviour.ApplyOverrideConfig(cfg);
+brain.dontClearBaseConfig = true;     // survive pool reuse; see §6.1
+// Keep cfg alive for the clone's lifetime; destroy it when the clone is torn down.
+```
+
+`BaseEnemyConfig.ApplyTo(BehaviourBaseNav)` / `ApplyFrom(BehaviourBaseNav)` are the copy methods.
+`ApplyTo` dereferences `sensorSettings` and `healthSettings` on reactivation, so a config created without
+those nested objects throws. `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BaseEnemyConfig.cs:155-159]`
+`[local: online/npc/marrow-npc-toolkit/Packages/com.vergil333.marrow-npc-toolkit.patch6/Runtime/SLZMarrowDeclarations/BaseEnemyConfig.cs]`
+
+**Do not `Destroy` the config immediately** if `SetBaseConfig`/`ApplyOverrideConfig` stores the reference:
+the behaviour reads `UsageSettings` from `prefabConfig` later, on mental-state changes. Keep one config per
+NPC (or one shared immutable config) for the object's lifetime and destroy it when you despawn/tear down
+the clone. This is also why a `ScriptableObject.CreateInstance` per spawn is a leak if never released.
+
+### 6.3 `SpawnAISettings` (content route)
+
+`SpawnAISettings : SpawnDecorator` is the game's per-spawner AI override. Its only behaviourally important
+property here is that it is **decorator-only**: it runs when a `CrateSpawner` (or `SpawnGroup`'s spawners)
+spawns the object, through `OnSpawn`/`PostReactivate`/`OnDeath`. A direct `AssetSpawner.Spawn` bypasses it
+entirely, so a code-spawned clone must apply config itself. The serialized override fields
+(`overrideConfig`, `homeTransform`, `homeIsPost`, `investigateTimeout`, `roamArea`, `overrideRoam`,
+`roamXz`/`roamXyz`, `roamSpeed`, `roamMode`, `waypointEvalMode`, `zone`) are tabulated in doc
+[`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) §6; do not duplicate them here.
+`[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/AI/SpawnAISettings.cs:13-58]`
+`[game: Il2CppSLZ.Marrow.dll → SpawnAISettings/SpawnDecorator]`
+
+### 6.4 `BaseEnemyConfig` completeness
+
+The toolkit's declaration carries a warning worth repeating: `BehaviourPowerLegs` reads the five
+`UsageSettings` directly from `prefabConfig` when the mental state changes; an asset with missing usage
+fields deserializes as all-zero and **disables every `PuppetMaster` muscle**. `ApplyTo` also dereferences
+`sensorSettings`/`healthSettings` on reactivation. A runtime `ScriptableObject.CreateInstance` starts with
+those nested objects null unless you initialize them (or `ApplyFrom` a complete donor config first).
+`[local: online/npc/marrow-npc-toolkit/.../Runtime/SLZMarrowDeclarations/BaseEnemyConfig.cs]`
+`[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/BaseEnemyConfig.cs:60-153]`
+
+Consequently: `ApplyFrom` the live donor, then change what you need. Do not build a config field-by-field
+unless you populate all nested settings.
+
+## 7. Pooling and despawn
+
+The game's pool is per-barcode: `AssetSpawner` maps `Barcode → Pool`, `Pool` holds a template
+`GameObject` plus `_objects/_despawned/_spawned`, and `Poolee` marks the instance with
+`SpawnableCrate`, `ID`, `IsInPool`, `OnSpawnDelegate`/`OnDespawnDelegate`/`OnRecycleDelegate`. The
+lifecycle is: template instantiated once → free instance reactivated (`OnRecycleEvent`) or new instance
+activated (`OnInitialize` → `OnSpawnEvent`/`OnSpawn`) → `AssetSpawner.Despawn(poolee)` →
+`Pool.Despawn` → `OnDespawnEvent` → disabled, `IsInPool = true`. The reuse/init split is `[INFERENCE]`
+from the `Poolee` field/method set (`_hasBeenInitialized`, `OnSpawnEvent`, `OnRecycleEvent`,
+`OnDeinitialize`) plus doc 11's lifecycle table. `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Pool/Poolee.cs:21]`
+`[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Pool/AssetSpawner.cs:30]` `[game: Il2CppSLZ.Marrow.dll → Pool/Poolee]`
+
+Rules for a reskinned donor:
+
+1. **Never `Object.Destroy` a spawned NPC.** It bypasses the pool, leaves the `Poolee` bookkeeping stale,
+   and the next spawn can duplicate a body. Use `AssetSpawner.Despawn(poolee)` or `poolee.Despawn()`.
+2. **Make the reskin idempotent per instance.** `OnPoolSpawn`/`OnSpawn` fires on every reuse; `Awake`/
+   `OnPoolInitialize` fires once. (Ordering is `[INFERENCE]` from the method names; see §Open questions.) If your visual is a child of the donor, the first application must be
+   detected (a named marker child, a component, or a per-instance record) or you get two models on the
+   second spawn. The `transform.Find("__CustomVisual")` guard in §3.2 is the minimal version; it also
+   survives Unity instance-ID reuse, unlike a bare `GetInstanceID` set.
+3. **Do not reparent the donor root.** A `Poolee` instance is expected under the pool's parent transform;
+   reparenting it to the player's hand or a level object changes what `Despawn`/`Clear` can reclaim.
+   `[INFERENCE]`
+4. **Do not change the root scale after spawn** without accounting for `MarrowEntity._originalScale` and
+   the muscle targets. Use the `scale` argument at spawn time if you need a size change (and pass
+   `Vector3.one` to BoneLib, never the zero default).
+5. **Use `ignorePolicy: false` for NPCs.** `SpawnPolicyData.mode` is `GROW`/`REUSEOLDEST`/`REUSENEWEST`/
+   `REUSENONE`; `ignorePolicy: true` forces instantiation and skips policy bookkeeping. `[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/Data/SpawnPolicyData.cs:8]`
+6. **Release your own assets.** A `ScriptableObject.CreateInstance<BaseEnemyConfig>` per clone is a leak
+   until destroyed. `MarrowAsset.ReleaseAsset(bool forced = false)` **is public** — the protected
+   `ReleaseAsset()` overload is the internal hook that the public one calls. Release the handle when the
+   pallet/level unloads, or keep it alive for the mod's lifetime and release on shutdown.
+7. **Despawn the wrapper and the donor together (path D).** The game despawns the wrapper's `Poolee`; your
+   component must despawn the donor it spawned, or the donor outlives the wrapper and becomes an orphan
+   AI.
+
+**Spawn groups.** If you use a `SpawnGroup`/`Encounter`, the group owns `maxAlive`/`maxDead`/`totalSpawn`,
+tracks `AIBrain`s, and calls `DespawnBrain`/`DespawnAllBrains`; a clone spawned outside the group is
+invisible to that accounting. Add runtime clones to a group only through the group's registration path
+(`HandleBrainRegistration`/`AddEncounter` are game-side), or accept that your mod owns them.
+`[game: Il2CppSLZ.Marrow.dll → SpawnGroup]`
+
+## 8. Legal: why shipping the donor is not allowed
+
+This is not legal advice; it is the project rule plus the technical reason it is also the wrong design.
+
+1. **The assets are Stress Level Zero content.** Donor prefabs, animation controllers, clips, textures,
+   the `SkinnedBoneRebind` meshes, and the baked `BaseEnemyConfig` are shipped game content. A pallet
+   embeds its assets, so putting a donor prefab in your pallet redistributes them. Doc 38's distribution
+   rule applies: a pallet embeds assets, so redistribution rights are yours to justify; do not repack
+   another project's content under your own barcode. [`38-mod-distribution-and-repositories.md`](38-mod-distribution-and-repositories.md) §11 item 7
+   Doc 18 states the same for NPC prefabs/animations/audio/textures. [`18-npc-creation.md`](18-npc-creation.md) §9
+2. **The prefab is not self-contained.** Its serialized references point at game `MonoScript`s
+   (`SLZ.Marrow.dll`/`Assembly-CSharp.dll`) and at assets in game bundles. Copying the prefab into your
+   project does not bring those dependencies; packing it into your pallet either produces missing
+   references or drags a large, unlicensed dependency set into your mod.
+3. **Packed identifiers are version-pinned.** A copied prefab freezes GUIDs, serialized field layouts, and
+   `MonoScript` identities. A game patch that changes any of them breaks the copy; spawning the installed
+   crate always resolves the current prefab.
+4. **The donor config is part of the content.** `NullBody_3mVision_1` is a shipped asset; copying its
+   values into a config you authored is fine, shipping the asset is not.
+5. **What you may ship:** your own mesh/skeleton, your own materials/shaders (with licenses), your own
+   clips, and your own code. The donor is referenced by barcode only; it is never embedded.
+
+Practical consequence: **never put donor assets in the pallet, the DLL, or the bundle.** The mod's only
+reference to a donor is its barcode string (or a `SpawnableCrateReference`).
+
+## 9. Failure table
+
+| Symptom | Likely cause | Check / fix |
+|---|---|---|
+| Nothing spawns; no log beyond your call | Warehouse not ready, barcode typo, or `Barcode.IsValidString` passed but `TryGetCrate` failed | Gate on `AssetWarehouse.ready`/`OnReady`; log the barcode and `TryGetCrate<SpawnableCrate>` result |
+| Donor spawns tiny or invisible | BoneLib `scale` defaulted to `default(Vector3)` (zero), or the root was re-scaled after spawn | Pass `Vector3.one`; check `MarrowEntity._originalScale` |
+| Two models overlap | Reskin ran twice on a pooled instance, or donor SMRs were not disabled | Guard per instance (marker child/component); disable all `SkinnedMeshRenderer`s under the root |
+| NPC T-poses after the swap | `PuppetMaster.targetRoot` disabled/reparented, or the visual was parented under `Physics` instead of the root | Keep `targetRoot` and its `Animator`; parent the custom visual at the root and bind it to the `Physics` bodies (doc 40) |
+| Ragdoll explodes on first physics frame | Added/removed rigidbodies, colliders, or joints under `Physics`; changed muscle targets; scaled the root | Touch only renderers and clip fields; no physics hierarchy edits |
+| NPC never moves or chases | No NavMesh, `AgentLinkControl` removed, `NavMeshAgent` disabled, or config ranges zeroed | Restore the donor's navigation components; bake NavMesh; check `activeRange`/`agroedSpeed` |
+| Muscles go limp after applying config | `BaseEnemyConfig` created without `UsageSettings`/`healthSettings` (zeroed usage disables muscles; `ApplyTo` derefs nested settings) | `ApplyFrom` the live donor first, or populate every nested field (§6.4) |
+| Config override reverts after respawn | `AIBrain.dontClearBaseConfig == false` | Set `true` for a persistent runtime config, or re-apply on every spawn |
+| No voice/pain/attack audio | Clips null, `sfx` object replaced instead of its fields assigned, or clips not loaded | Assign `behaviour.sfx.painSmall` etc.; verify the `AudioClip` is non-null; check `impactSource`/`_mouthSource` |
+| Footsteps silent or wrong surface | `FootstepSFX.walkConcrete`/`runConcrete`/overrides not replaced, or `source` missing | Replace the banks and keep `source`; doc 40 owns routing |
+| Damage shows no visual feedback | `VisualDamageController.Renderers` still points at disabled donor renderers | Re-point it at the custom renderers, or restore the donor renderers' hit feedback while keeping the donor art hidden (there is no `Health` component on an NPC) |
+| Respawned clone keeps the first skin/variant | Reskin applied once per `Poolee`, not per spawn, while variants are chosen per spawn | Move variant choice to `OnPoolSpawn`-equivalent logic; keep the mesh swap idempotent |
+| Despawn leaves an orphan NPC (path D) | Wrapper despawned but the donor it spawned was not | Despawn the donor in the wrapper's `OnDisable`/`OnDestroy` via `AssetSpawner.Despawn` |
+| `Missing (Mono Script)` on the wrapper prefab | Injected type not in IL2CPP, dummy missing/mismatched, or load order | Follow doc 20 §4; inject at startup before the prefab instantiates |
+| Custom bundle assets are null/magenta | Bundle built for the wrong platform, asset name mismatch, or shader not included | Rebuild for `StandaloneWindows64`; log `LoadAsset` failures; include shaders or use a game shader |
+| `MarrowAsset` load fails | GUID is not in a loaded catalog (loose bundle or missing pallet) | Load the pallet first; for loose assets use `AssetBundle`, not `MarrowAsset` |
+| Every Null Body in the level is reskinned | Patch filters by object type, not barcode | Filter `Poolee.SpawnableCrate.Barcode.ID == donor` before applying |
+
+## 10. Cross-links and next steps
+
+- Donor hierarchy, route comparison, field tables: [`18-npc-creation.md`](18-npc-creation.md).
+- `AIBrain`/`PuppetMaster`/`SpawnAISettings` field reference: [`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) §6.
+- Class injection and the code/content boundary: [`20-custom-runtime-components.md`](20-custom-runtime-components.md) §4–7.
+- Spawn recipes and the exact `Spawnable`/`Poolee` calls: [`14-code-mod-recipes.md`](14-code-mod-recipes.md) recipes 2–3, 7–8.
+- **Mesh/audio work:** [`40-npc-model-and-audio-replacement.md`](40-npc-model-and-audio-replacement.md) — bone map, `SkinnedBoneRebind`, `PuppetMaster` targets, `sfx` bank replacement, mixer/3D routing, `faceAnim`, LODs/materials.
+- Face/eye constraints for NPCs vs avatars: [`37-avatar-animation-and-face-tracking.md`](37-avatar-animation-and-face-tracking.md).
+- Audio data cards and `MonoDisc`: [`32-audio-and-vfx.md`](32-audio-and-vfx.md) §1.1.
+
+## Verification notes
+
+- Read `SLZ.BONELAB.Content.pallet.json` for barcodes/titles; confirmed every barcode in §1 resolves to a
+  crate entry and every bundle named in §1 exists.
+- Scanned `nullbody`, `nullbodyagent`, `nullbodycorrupted`, `ford`, `peasantnull` plus every peasant variant
+  (Male/Female L/M/S), `crablet`, `crabletplus`, `nullrat`, `cultist`, `earlyexitzombie`, `securityguard`,
+  `skeleton`, `skeletonfiremage`, `skeletonsteel`, `omniprojector`, `omniprojectorhazmat`, `omniturret`,
+  `voidturret` with UnityPy 1.25.4: GameObject/SMR/Animator/NavMeshAgent counts, MonoBehaviour class names
+  via the `*_monoscripts.bundle` map, `PuppetMaster.muscles.Length`, `AIBrain.dontClearBaseConfig`, and
+  `BehaviourPowerLegs.prefabConfig`/`overrideConfig`. The peasant set is uniformly 265 GOs / 8 SMRs except
+  Peasant Female B (`SLZ.BONELAB.Content.Spawnable.NPCPeasantFemM`), which is 269 GOs / 12 SMRs.
+- Resolved the donor's `PuppetMaster.targetRoot` (`brettEnemy@neutral`) and `BehaviourPowerLegs.eyeTran`
+  (`EyeTran`) on Null Body; confirmed `sfx`, `faceAnim`, `ik`, `handPoser` are inline serialized
+  sub-behaviour objects, not separate MonoBehaviours.
+- Decompiled `Il2CppSLZ.Marrow.AI.AIBrain`, `Il2CppSLZ.Marrow.PuppetMasta.BehaviourBaseNav`,
+  `Il2CppSLZ.Marrow.PuppetMasta.SubBehaviourSfx`, `Il2CppSLZ.Marrow.PuppetMasta.SkinnedBoneRebind`,
+  `Il2CppSLZ.Marrow.Audio.FootstepSFX`, `Il2CppSLZ.Marrow.Zones.SpawnDecorator`,
+  `Il2CppSLZ.Marrow.AI.SpawnAISettings`, and `Il2CppPuppetMasta.BehaviourPowerLegs` (interop wrappers:
+  member names/types only; method bodies invoke native code and are not readable).
+- Read the NPC toolkit's `dontClearBaseConfig` validator/assignment and its `BaseEnemyConfig` declaration
+  comment; treated those as behavioral evidence, not as game source.
+- **Not verified:** no Unity Editor, no AssetBundle build, no BONELAB launch, no spawn/despawn/pool test,
+  and no in-game reskin. The `AIBrain` config-clearing sequence, `SetBaseConfig` storage semantics, and
+  `ignorePolicy` pool-capacity interaction remain `[INFERENCE]`/`[UNVERIFIED]`.
+
+## Open questions
+
+- Does `AIBrain.SetBaseConfig` copy into `prefabConfig`, set `overrideConfig`, or only cache? The interop
+  wrapper has no body; a runtime test that reads `prefabConfig`/`overrideConfig` after the call would
+  settle it.
+- Does `dontClearBaseConfig == true` also prevent a `SpawnAISettings.overrideConfig` from being applied on
+  respawn, or only preserve the prefab config?
+- Do pooled NPC instances re-run `SpawnEvents.OnPoolSpawn` before or after `AIBrain` resets state? The
+  ordering decides whether a reskin placed in `OnPoolSpawn` sees the donor's final skeleton.
+- Which `SpawnPolicyData` values vanilla NPC crates use is not exposed by the packed pallet; a runtime dump
+  of `AssetSpawner._pooleeToPolicy`/`SpawnPolicy._data` would answer it.
+
+
+<!-- ===== 40-npc-model-and-audio-replacement.md ===== -->
+
+---
+title: NPC model and audio replacement — skeleton, muscles, Animator, voice
+applies_to: BONELAB 1.744.58126 (Patch 6) / Marrow SDK 1.2.0 / Extended 1.2.1 / PCVR only
+confidence: high for the shipped-asset structure and type/member surfaces (bundle typetrees + decompiled metadata); medium for what the IL2CPP method bodies do with those fields; low/`[UNVERIFIED]` for anything requiring an in-game run
+last_verified: 2026-12-12
+---
+
+# NPC model and audio replacement
+
+This doc owns the **body contract** of a cloned BONELAB NPC: which skeletons exist, what the 17 muscles
+actually point at, how the visible mesh is bound to the ragdoll, what the Animator/Avatar must supply,
+how jaw/eyes/face events are wired, and every audio field you can retarget. Donor selection, the clone
+sequence, spawn/registration, asset loading and the legal envelope are owned by
+[39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md); the vanilla hierarchy and the three
+authoring routes are [18-npc-creation.md](18-npc-creation.md); the audio graph, mixer groups and VFX are
+[32-audio-and-vfx.md](32-audio-and-vfx.md); player-avatar faces, visemes and `EyeAndHeadAnimator` type
+facts are [37-avatar-animation-and-face-tracking.md](37-avatar-animation-and-face-tracking.md).
+
+**Evidence basis.** Everything marked "measured" was read out of the shipped spawnable bundles
+(`nullbody`, `ford`, `nullbodyagent`) with UnityPy 1.25.4 (read-only): GameObject/Transform trees,
+component typetrees, `Avatar` human description, `Animator` references. Type names and members come from
+the IL2CPP interop assemblies; no Unity Editor, game run, or device run was performed, so every statement
+about *when* code runs is `[INFERENCE]` or `[UNVERIFIED]`.
+
+## TL;DR
+
+- A vanilla NPC is **three hierarchies**, not one: the animated **target rig** (`brettEnemy@neutral`,
+  38 bones, humanoid Animator **with** a controller), the **physics rig** (`Physics`, 17 bodies), and the
+  **render rig** (`char_voidNullmen`, 4 LOD `SkinnedMeshRenderer`s on a separate 84-node skeleton whose
+  Animator has **no controller**). Measured on `nullbody.bundle`.
+- `PuppetMaster.targetRoot` points at the **target rig**, and all 17 `Muscle.target` Transforms are bones
+  of that rig — not of the visible mesh. Measured.
+- The visible mesh does **not** follow the Animator. Each LOD renderer carries a
+  `SLZ.Marrow.PuppetMasta.SkinnedBoneRebind` whose `bones` array is the **physics** hierarchy; the only
+  mechanism in the asset that can bind that skin to the bodies is this component. `[INFERENCE]` that it
+  does so at `Awake()` (the typetree proves the fields and the `Awake`/`RebindTool` methods, not their
+  bodies). That is why the visuals track the ragdoll and why the donor's animation clips are **not**
+  needed for body deformation. [game: Il2CppSLZ.Marrow.dll —
+  SLZ.Marrow.PuppetMasta.SkinnedBoneRebind]
+- Therefore the cheap, low-risk reskin is **visual-only**: keep both donor rigs and the controller, swap
+  the meshes/materials, and supply your own bone→donor-body map. Skeleton replacement (retargeting to your
+  own bone names) is a different, much larger job — 17 muscle targets, `targetRoot`, IK references,
+  `eyeTran`, `mouthTran`, joint/RB arrays.
+- Voice is **not** an `AudioSource` on the prefab. It is a serialized `SubBehaviourSfx` **instance inside
+  the AI behaviour**: 16 `AudioClip[]` banks + 3 single loop clips + `pitchMultiplier` + one
+  `AudioSource impactSource`. The whole prefab contains exactly **one** `AudioSource`
+  (`AiRig/BehaviourPowerLegs/ImpactSrc`). Measured.
+- Face/voice events live in a serialized `SubBehaviourFaceanim` on the same behaviour:
+  `faceAnimEnabled`, `mouthTran`, and 9 clip banks of `FaceEvent{clip, triggerIndex, animIndex}`.
+  `Null Body` ships `faceAnimEnabled = false`; `Ford` ships `true`. Measured.
+- `NPCFaceAudio : SpawnDecorator` is the public entry point for "say hello / gesture": `aiBrain`,
+  `powerLegBehaviour`, `TriggerGreeting(int greet = -1)`, `TriggerGesture(int gest)`, `OnSpawn(GameObject)`.
+- Half the fields you want to replace are `private [SerializeField]` (`pitchMultiplier`, the face-event
+  banks). Public-field assignment works for the `SubBehaviourSfx` banks; everything else needs an
+  `Il2CppFieldInfo` lookup or a Harmony patch. Plan for that up front.
+- Donor controller, clips, meshes and materials are asset references, mostly into **other** bundles
+  (material `m_FileID 7`, mesh `m_FileID 8`, controller `m_FileID 73` in `nullbody`); `Ford`'s controller
+  is in-bundle (`m_FileID 0`). Either way you did not author them and may not ship them; a runtime clone
+  keeps them by never copying them.
+
+## 1. Measured structure of a vanilla NPC
+
+Counts are for `bonelabcontent_spawnables_assets_spawnable\nullbody.bundle`
+(`<BONELAB_INSTALL>\BONELAB_Steam_Windows64_Data\StreamingAssets\aa\StandaloneWindows64\...`) unless
+stated.
+
+| Object | Type count | Role |
+|---|---|---|
+| `NullBody` (root) | 6 MonoBehaviours: `InteractableHostManager`, `AgentLinkControl`, `AIBrain`, `MarrowEntity`, `VisualDamageController`, `Poolee` (`[INFERENCE]` from zero serialized keys; identity not GUID-resolved) | AI/damage/pooling root; NPC HP is the behaviour's inline `SubBehaviourHealth`, not a root `Health` |
+| `NullBody/Physics` | 17 `Rigidbody`, 17 `ConfigurableJoint`, 17 `CapsuleCollider` + 18 `BoxCollider` + 2 `SphereCollider`, 1 `PuppetMaster` | ragdoll |
+| `NullBody/AiRig` | behaviour + loco controller + `ImpactSrc` `AudioSource` | AI brain host |
+| `NullBody/brettEnemy@neutral` | 38 bones, 1 `Animator`, 1 `Avatar` (`brettEnemy@neutralAvatar`), 1 `LODGroup` | animated target rig |
+| `NullBody/char_voidNullmen` | `Animator` (no controller), 84-node `SHJntGrp` skeleton, 4 `SkinnedMeshRenderer`s | render rig |
+
+Totals for the file: 263 GameObjects/Transforms, 149 MonoBehaviours, 2 Animators, 1 Avatar, 1 LODGroup,
+1 AudioSource, 4 SkinnedMeshRenderers, 1 MeshFilter/MeshRenderer pair (`AiRig/Loco/Tether`).
+The three donors do **not** share one layout: root names differ (`NullBody`, `NullBody_RooftopAgent`,
+`NPC_Ford_BWOrig`) and `Ford` parents its renderers under the animated rig with six meshes per LOD
+(§1.5). **Never hardcode a root name or a render-node name**; reach both through `AIBrain`,
+`PuppetMaster` and the `SkinnedMeshRenderer` list.
+
+### 1.1 The two Animators are not interchangeable
+
+| Animator | `m_Avatar` | `m_Controller` | `m_ApplyRootMotion` | `m_CullingMode` |
+|---|---|---|---|---|
+| `brettEnemy@neutral` | local `brettEnemy@neutralAvatar` | external (`m_FileID 73`) | `false` | `0` (AlwaysAnimate) |
+| `char_voidNullmen` | external (`m_FileID 8`) | **none** (`m_PathID 0`) | `true` | `1` (CullUpdateTransforms) |
+
+Measured typetrees. The visible rig therefore has an Avatar but no controller: nothing animates it
+directly. Its skinning is redirected to the physical bodies at runtime by `SkinnedBoneRebind` (§1.3), and
+its `m_RootBone` is *already* `brettEnemy@neutral/SHJntGrp/MAINSHJnt` in the asset — evidence that the
+authored bind skeleton and the live skeleton were deliberately kept separate.
+
+### 1.2 The 17 muscles, in shipped array order
+
+`PuppetMaster` sits on `NullBody/Physics` and owns a 17-entry `muscles` array. Measured index → name →
+`Muscle.target` bone (`target` is a `Transform` reference; names below are the verbatim bone names):
+
+| # | `muscles[i].name` | `Muscle.target` |
+|---:|---|---|
+| 0 | `Root_M` | `brettEnemy@neutral/.../ROOTSHJnt` |
+| 1 | `Hip_L` | `.../ROOTSHJnt/l_Leg_HipSHJnt` |
+| 2 | `Knee_L` | `.../l_Leg_HipSHJnt/l_Leg_KneeSHJnt` |
+| 3 | `Ankle_L` | `.../l_Leg_KneeSHJnt/l_Leg_AnkleSHJnt` |
+| 4 | `Hip_R` | `.../ROOTSHJnt/r_Leg_HipSHJnt` |
+| 5 | `Knee_R` | `.../r_Leg_HipSHJnt/r_Leg_KneeSHJnt` |
+| 6 | `Ankle_R` | `.../r_Leg_KneeSHJnt/r_Leg_AnkleSHJnt` |
+| 7 | `Spine_M` | `.../Spine_01SHJnt/Spine_02SHJnt` |
+| 8 | `Chest_M` | `.../Spine_02SHJnt/Spine_TopSHJnt` |
+| 9 | `Head_M` | `.../Spine_TopSHJnt/Neck_01SHJnt/Neck_TopSHJnt` |
+| 10 | `Shoulder_L` | `.../Spine_TopSHJnt/l_Arm_ClavicleSHJnt/l_Arm_ShoulderSHJnt` |
+| 11 | `Elbow_L` | `.../l_Arm_ShoulderSHJnt/l_Arm_Elbow_CurveSHJnt` |
+| 12 | `Wrist_L` | `.../l_Arm_Elbow_CurveSHJnt/l_Hand_1SHJnt` |
+| 13 | `Shoulder_R` | `.../Spine_TopSHJnt/r_Arm_ClavicleSHJnt/r_Arm_ShoulderSHJnt` |
+| 14 | `Elbow_R` | `.../r_Arm_ShoulderSHJnt/r_Arm_Elbow_CurveSHJnt` |
+| 15 | `Wrist_R` | `.../r_Arm_Elbow_CurveSHJnt/r_Hand_1SHJnt` |
+| 16 | `Jaw_M` | `.../Neck_TopSHJnt/Head_JawSHJnt` |
+
+Two corrections to assumptions elsewhere:
+
+- The array is Root → legs (L,R) → spine/chest/head → arms (L,R) → jaw; legs are indices 1–6 (not 0–5).
+  That *is* legs-before-spine, which is what the toolkit means by "legs-first" — it does not mean legs
+  start at index 0. `Muscle` entries are resolved by `target` reference and index, so treat the order as
+  **asset data**; copy `muscles[]` with its `target` references and never synthesise or re-sort it.
+- `humanoidConfig` is `null` on this prefab, i.e. the donor does **not** use
+  `PuppetMasterHumanoidConfig`; the humanoid mapping is baked into each muscle's `props` and the table
+  itself is gone.
+
+`props` is **per muscle**, not a uniform template (measured, verbatim):
+
+| # | muscle | `group` | `mappingWeight` | `muscleWeight` | `muscleDamper` | `mapPosition` | `ignoredMuscleIndexs` |
+|---:|---|---:|---:|---:|---:|---:|---|
+| 0 | `Root_M` | 0 | 1.0 | 1.0 | 0.7 | 0 | — |
+| 1 | `Hip_L` | 5 | 1.0 | 1.0 | 1.0 | 0 | 4,5 |
+| 2 | `Knee_L` | 5 | 1.0 | 1.0 | 1.0 | 0 | 4,5,6 |
+| 3 | `Ankle_L` | 6 | 1.0 | 1.0 | 1.0 | 0 | 5,6 |
+| 4 | `Hip_R` | 5 | 1.0 | 1.0 | 1.0 | 0 | — |
+| 5 | `Knee_R` | 5 | 1.0 | 1.0 | 1.0 | 0 | — |
+| 6 | `Ankle_R` | 6 | 1.0 | 1.0 | 1.0 | 0 | — |
+| 7 | `Spine_M` | 1 | 1.0 | 0.75 | 1.0 | 0 | — |
+| 8 | `Chest_M` | 1 | 1.0 | 0.75 | 1.0 | 0 | 0 |
+| 9 | `Head_M` | 2 | 1.0 | 0.5 | 1.0 | 1 | — |
+| 10 | `Shoulder_L` | 3 | 1.0 | 0.3 | 1.0 | 1 | — |
+| 11 | `Elbow_L` | 3 | 1.0 | 0.2 | 1.0 | 0 | — |
+| 12 | `Wrist_L` | 4 | 1.0 | 0.1 | 1.0 | 0 | — |
+| 13 | `Shoulder_R` | 3 | 1.0 | 0.3 | 1.0 | 1 | — |
+| 14 | `Elbow_R` | 3 | 1.0 | 0.2 | 1.0 | 0 | — |
+| 15 | `Wrist_R` | 4 | 1.0 | 0.1 | 1.0 | 0 | — |
+| 16 | `Jaw_M` | 2 | **0.0** | 1.0 | 1.0 | 0 | — |
+
+  Only `Root_M` is `group 0 / weight 1 / damper 0.7`. Copy each donor `Muscle.props` verbatim instead of
+  synthesising them: a single template destroys the leg/arm/head weight gradient, and
+  `Jaw_M.mappingWeight = 0.0` means the jaw is **unmapped** in vanilla — any "the jaw follows
+  `Head_JawSHJnt`" expectation is wrong until you raise that weight. The `group` values (0–6) and the
+  `ignoredMuscleIndexs` sets look humanoid-derived (IK/internal-collision grouping) `[INFERENCE]`; there
+  is no humanoid table to swap, so a retarget edits these 17 entries.
+
+`PuppetMaster` serialized values on `Null Body` (measured): `state = 0` (`Alive`), `mode = 0` (`Active`),
+`blendTime 0.1`, `mappingWeight 0.0`, `muscleWeight 1.0`, `muscleSpring 5.0e6`,
+`muscleDamper 1.0e5`, `solverIterationCount 6`, `updateJointAnchors true`, `angularLimits true`,
+`internalCollisions false`, `cullAnimators true`, `cullableAnimators []`, `solvers []`,
+`visualizeTargetAnimation false`, `visualizeTargetPose false`,
+`stateSettings { killDuration 0.75, deadMuscleWeight 0.01, deadMuscleDamper 400, maxFreezeSqrVelocity 0.2,
+enableAngularLimitsOnKill true, enableInternalCollisionsOnKill true }`. Field semantics are in
+[18-npc-creation.md](18-npc-creation.md) §6.3; this doc only uses them as retarget constraints.
+
+### 1.3 The render chain: 4 LODs + `SkinnedBoneRebind`
+
+`char_voidNullmen/voidNullmen_mesh_all` holds `voidNullmen_mesh_LOD0…LOD3`; each is a
+`SkinnedMeshRenderer` **plus** a `SkinnedBoneRebind` MonoBehaviour. Measured:
+
+| Renderer | SMR `m_Bones` | `SkinnedBoneRebind.bones` | `rebindBone` (true count) | `m_UpdateWhenOffscreen` | blendshapes |
+|---|---:|---:|---:|---|---:|
+| `voidNullmen_mesh_LOD0` | 83 | 83 | 0 | `false` | 0 |
+| `voidNullmen_mesh_LOD1` | 66 | 66 | 0 | `false` | 0 |
+| `voidNullmen_mesh_LOD2` | 64 | 64 | 0 | `false` | 0 |
+| `voidNullmen_mesh_LOD3` | 64 | 64 | 0 | `false` | 0 |
+
+The component (`SLZ.Marrow.PuppetMasta.SkinnedBoneRebind`, `SLZ.Marrow.dll`) exposes exactly five
+serialized fields — `Transform[] bones`, `bool[] rebindBone`, `SkinnedMeshRenderer skinnedMeshRenderer`,
+`Mesh meshToRead`, `Mesh meshToWrite` — and two methods whose native bodies are private, `Awake()` and
+`RebindTool()` (the Il2CppInterop wrappers are `public unsafe`, §7.2).
+[game: Il2CppSLZ.Marrow.dll — SLZ.Marrow.PuppetMasta.SkinnedBoneRebind]
+
+- In the asset, the SMR's own bone array points at the **authored** skeleton
+  (`char_voidNullmen/SHJntGrp/MAINSHJnt/...`), while the component's `bones` array points at **physics
+  bodies** (`Physics/Root_M`, `Physics/Root_M/skn_spine1`, `Physics/Root_M/Spine_M`,
+  `Physics/Root_M/Hip_R/Knee_R/Ankle_R/skn_ball_R`, …). Measured; all but the first entry on LOD0 — the
+  root entry (`bones[0]`) is the authored skeleton root `char_voidNullmen/SHJntGrp/MAINSHJnt`, not a
+  physics body. The same holds for 82/83 on LOD0 and 100 % on LOD1–3.
+- `rebindBone` is a `bool[]` parallel to `bones`, all `false` on all four LODs of `Null Body`, and
+  `meshToRead`/`meshToWrite` are null. Ford is the exception: its face LOD0 renderer ships two `true`
+  entries (the eye bones, §1.5). How `rebindBone` and the mesh pair are interpreted is inside the
+  opaque IL2CPP bodies → `[UNVERIFIED]`. What is not in doubt is that the arrays are index-aligned pairs.
+- Consequence: the visible skin deforms from the **ragdoll**, and the animated target rig only drives the
+  muscles. This is why an NPC reskin does not need the donor's body clips. `[INFERENCE]` for the exact
+  ordering (Awake vs. PuppetMaster init), which matters if you add your own component (§2.2).
+
+Materials: all four LODs share **one** material reference (`m_Materials[0]`, `m_FileID 7` = external),
+and all four meshes are external (`m_Mesh.m_FileID 8`). One-material, four-LOD, no-blendshape body.
+
+### 1.4 The donor avatar is humanoid, with eyes mapped
+
+`brettEnemy@neutralAvatar.m_HumanDescription` (measured, 139 skeleton nodes) maps 24 humanoid bones,
+including both eyes — and **no** jaw, because `Jaw` is not a `HumanBodyBones` value:
+
+`Hips←ROOTSHJnt`, `Spine←Spine_01SHJnt`, `Chest←Spine_02SHJnt`, `UpperChest←Spine_TopSHJnt`,
+`Neck←Neck_01SHJnt`, `Head←Neck_TopSHJnt`, `LeftEye←l_Eye_01SHJnt`, `RightEye←r_Eye_01SHJnt`,
+`Left/RightShoulder←l/r_Arm_ClavicleSHJnt`, `Left/RightUpperArm←…_Arm_ShoulderSHJnt`,
+`Left/RightLowerArm←…_Arm_Elbow_CurveSHJnt`, `Left/RightHand←…_Hand_1SHJnt`,
+`Left/RightUpperLeg←…_Leg_HipSHJnt`, `Left/RightLowerLeg←…_Leg_KneeSHJnt`,
+`Left/RightFoot←…_Leg_AnkleSHJnt`, `Left/RightToes←…_Leg_BallSHJnt`.
+`m_ArmStretch = m_LegStretch = 0.05`. The jaw hinge is a plain bone, `Head_JawSHJnt`.
+
+The target rig also carries FinalIK-family solver components on four joints (serialized fields
+`fixTransforms`, `animator`, `solver`): `…/l_Leg_HipSHJnt`, `…/r_Leg_HipSHJnt`,
+`…/l_Arm_ShoulderSHJnt`, `…/r_Arm_ShoulderSHJnt`.
+The Extended package ships facsimiles under `Scripts/RootMotion/FinalIK/` for this reason — see
+[05-extended-sdk.md](05-extended-sdk.md).
+
+### 1.5 Donor layouts differ — measure yours before writing a rebind
+
+Two vanilla layouts exist among the three donors sampled. Both end in the same place (skin bound to
+physics bodies through `SkinnedBoneRebind`), but the objects you touch are different:
+
+| | `Null Body` / `Null Body Agent` | `Ford` |
+|---|---|---|
+| Render container | separate `char_voidNullmen` object | under the animated rig, `brettEnemy@neutral/geoGrp/...` |
+| Authored skin skeleton | `char_voidNullmen/SHJntGrp` (84 nodes) | `brettEnemy@neutral/Brett@neutral_LODs/SHJntGrp` |
+| Meshes | 4 (`voidNullmen_mesh_LOD0…3`), 1 renderer per LOD | 6 (body, face, hairCap, hairCards, l_hand, r_hand), 6 renderers per LOD |
+| SMR `m_Bones` | 83 / 66 / 64 / 64 | 87 on every renderer |
+| SMR `m_RootBone` | `brettEnemy@neutral/SHJntGrp/MAINSHJnt` (target rig) | a **physics** body: `Physics/Root_M`, `…/Head_M`, `…/R_Hand_2`, `…/L_Hand_2` |
+| `SkinnedBoneRebind.bones` | 83 / 66 / 64 / 64 | 87 on every renderer |
+| `SkinnedBoneRebind.rebindBone` (true count) | 0 / 0 / 0 / 0 | 2 on face LOD0 (`rebindBone[75]`/`[76]` → `…/Head_M/skn_headTop/skn_eye_L`/`skn_eye_R`), 0 elsewhere |
+| Blendshapes | 0 on all LODs | 43 on face LOD0, 0 on the other 23 renderers |
+| LOD thresholds | 0.30 / 0.03 / 0.003 / 0.0003 | 0.60 / 0.40 / 0.15 / 0.00526 |
+| Controller ref | external (`m_FileID 73`) | in-bundle (`m_FileID 0`) |
+| `faceAnimEnabled` | `false` | `true` |
+
+Measured. Practical consequences:
+
+- **Do not assume one mesh per LOD.** Ford splits the character into body/face/hair/hands; a reskin that
+  replaces "the" mesh must replace or hide all six, or you get a hairless face floating over your model.
+- **Do not assume the skin skeleton is a sibling object.** On Ford it lives inside the animated rig, and
+  destroying render objects carelessly can take solver bones with it.
+- **Do not assume the controller is external.** Ford's is in the bundle, so the "it is in another bundle"
+  argument does not generalise; the redistribution argument (you did not author it, you may not ship it)
+  does.
+- Multi-material characters exist: Ford's per-LOD renderer count implies more than one material slot;
+  count `sharedMaterials` on the donor you target instead of assuming one (§5).
+- **Do not assume a shape-less face.** Ford's face mesh has 43 blendshapes on LOD0; a replacement face
+  without them loses its facial animation (§2.2).
+
+## 2. `Muscle.target` / `targetRoot` constraints
+
+### 2.1 What the puppet reads
+
+At runtime `PuppetMaster` drives each `Rigidbody` towards its `Muscle.target` pose, weighted by
+`Muscle.props` and the global `mappingWeight`/`muscleWeight`/spring/damper. `Muscle` serializes
+`name`, `target`, `props`, `state`, `parentIndexes`, `childIndexes`, `broadcaster`,
+`jointBreakBroadcaster`, `marrowJoint`, `marrowBody`
+[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/Muscle.cs:77-116]. Three hard rules
+follow directly from the field shapes:
+
+1. **Every `Muscle.target` must be a live `Transform` that moves each frame**, and the set must be
+   kinematically consistent (parent chain order matters for pose mapping). In vanilla those are the
+   Animator-driven bones of the target rig. `[INFERENCE]` for the ordering constraint itself; the
+   reference type and the measured target set are certain.
+2. **`targetRoot` is only a convenience root** (`PuppetMaster` also serializes `marrowEntity`,
+   `_poolee`, `solvers`, `cullableAnimators`). Measured on `Null Body`: `targetRoot =
+   brettEnemy@neutral`, i.e. the **animated** hierarchy, not `char_voidNullmen`. If you reparent or
+   destroy that object the puppet has no target pose and the body collapses to whatever
+   `mappingWeight`/`state` produce.
+3. **Bone *names* are irrelevant; Transform *identity* is the contract.** Nothing in `PuppetMaster` or
+   `Muscle` resolves by name, so a custom skeleton can serve as the target rig as long as you assign the
+   17 references (and the rig keeps a humanoid-ish pose).
+
+### 2.2 Route A — visual-only rebind (recommended)
+
+Keep the donor prefab's `Physics` and `brettEnemy@neutral` hierarchies and its Animator/controller
+untouched; replace only what the render rig draws. This is the route that inherits AI, ragdoll, IK,
+grabbing, damage and pooling with zero changes to behaviour code.
+
+Procedure (each step is a runtime edit on the spawned instance):
+
+1. Resolve the instance root from `AIBrain`/`PuppetMaster`, never from a hardcoded name, and enumerate
+   the donor `SkinnedMeshRenderer`s instead of assuming one per LOD (§1.5).
+2. Collect the donor physics body Transforms once (`Physics/Root_M`, `…/Spine_M`, `…/Chest_M`,
+   `…/Head_M`, `…/Jaw_M`, `…/Shoulder_L…Wrist_R`, `…/Hip_L…Ankle_R`) plus the `skn_*` helper Transforms
+   that the 83-bone array uses for toes/balls/fingers.
+3. Build a map from **your** mesh's bone order to those Transforms (by name, by index table, or by
+   matching humanoid roles). Your mesh does not need 83 bones; it needs one entry per bone your
+   `SkinnedMeshRenderer` skins to.
+4. Instantiate your mesh objects under the donor root (or reparent the donor `voidNullmen_mesh_*`
+   objects' renderers), assign `SkinnedMeshRenderer.sharedMesh`, `sharedMaterials`, `bones`, `rootBone`,
+   then re-enable.
+5. Rebuild the `LODGroup` renderer lists (§5), or disable the donor `LODGroup` and use your own LOD
+   management.
+6. Leave `char_voidNullmen`'s Animator in place (it has no controller, so it is inert) or destroy the
+   donor render objects outright — but keep whatever the `SkinnedBoneRebind` components are parented to
+   consistent with your new renderers.
+
+Constraints that actually break this route:
+
+| Constraint | Why | Evidence |
+|---|---|---|
+| Bind pose must match the physics rest pose | The render skeleton is skinned to bodies whose rest transforms are the puppet's default pose | `SkinnedBoneRebind.bones` = physics bodies, measured |
+| Bone arrays are index-aligned with the mesh | Unity skinning is index-based; a shifted array twists the mesh | SMR `m_Bones` vs component `bones`, measured |
+| `rootBone` must be one ancestor above every bone in the array | Bounds/culling and some skinning paths use it; two shipped patterns exist — Null Body uses the target-rig `…/MAINSHJnt`, Ford uses physics bodies (`Root_M`, hand bones) | `m_RootBone` measured, §1.5 |
+| Mesh must be **skinned**, not a static child | Nothing copies ragdoll transforms into arbitrary children | §1.3 |
+| No blendshape dependency on Null Body / Null Body Agent | These two bodies have 0 shapes and nothing in their NPC path writes weights. **Ford is different**: its face LOD0 has 43 shapes, so keep Ford's face mesh (or reproduce its shape names) if you want facial animation. `[INFERENCE]` for the exact driver — doc 37 §3.1 is about the player avatar (`SubBehaviourFaceanim` is its listed NPC face driver, with `_animator`/`_faceAnimNorm`) | doc 37 §3.1; §1.5 |
+| Donor `LODGroup` keeps stale renderer refs if you destroy renderers | Unity logs/updates against missing renderers | LODGroup measured refs |
+
+If you want the vanilla mechanism instead of assigning `bones` yourself, add
+`SkinnedBoneRebind` and let its `Awake()` do the work. The *native* `Awake()`/`RebindTool()` methods are
+private, but the interop wrappers are public, so a mod **can** call `rebind.RebindTool()` after assigning
+the fields (`[UNVERIFIED]` whether it is idempotent). The safest recipe is still to keep the GameObject
+inactive until the fields are set, so `Awake()` runs once with your arrays. See §7.2.
+
+### 2.3 Route B — skeleton replacement
+
+Use this only when your model's hierarchy cannot be rebound to the donor bodies (different topology, extra
+limbs, radically different proportions). Every one of these references must be repointed, or the NPC will
+spawn but behave wrong:
+
+| Reference | Where | Failure if missed |
+|---|---|---|
+| `PuppetMaster.targetRoot` + 17 `Muscle.target` | `Physics`, `Muscle[]` | Ragdoll explodes/slides; no pose mapping |
+| `Muscle.marrowJoint` / `marrowBody` | `Muscle[]` | Entity culling/pooling cannot track bodies [INFERENCE] |
+| `PuppetMaster.marrowEntity`, `_poolee` | `Physics` | Pool/entity bookkeeping breaks on despawn |
+| `AIBrain.behaviour.puppetMaster` | AiRig behaviour | Behaviour drives the wrong puppet |
+| `AgentLinkControl` RB/joint arrays (`headRB`, `leftHandRB`, … , `allRBs`, `*Joint`) | root | Climb/zip/proxy physics wrong |
+| IK solvers (`fixTransforms`/`animator`/`solver`), `SubBehaviourIk.lfHandTarget`/`rtHandTarget` | target rig | Hands/feet snap to donor positions |
+| `BehaviourPowerLegs.faceAnim.mouthTran`, `.eyeTran` | behaviour | Mouth/eye audio and gaze at the wrong point |
+| `SubBehaviourHandPose.leftHandRefs`/`rightHandRefs`, `Grip`/`InteractableHost` | physics bodies | Grabbing and hand poses break |
+| `VisualDamageController.Renderers[]` | root | Damage visuals/hit feedback on invisible renderers |
+| `SkinnedBoneRebind.bones` per LOD | renderers | Visuals follow nothing |
+| Humanoid `Avatar` (if your rig is humanoid) | Animator | Foot IK/retarget garbage |
+
+Two additional traps specific to this route:
+
+- The donor controller's humanoid clips are retargeted by Unity through the Avatar; a non-humanoid
+  replacement rig makes every body clip invalid.
+- `AgentLinkControl` stores raw `Rigidbody`/`ConfigurableJoint` references (54 typetree entries, 50 of them beyond the four base fields, measured).
+  Replacing bodies without updating them leaves dangling references to the old ragdoll
+  `[INFERENCE]` (bodies are destroyed → null refs at the first climb/zip).
+
+## 3. Animator, avatar and clips
+
+### 3.1 What the donor supplies
+
+- One humanoid `Avatar` (24 mapped bones, §1.4) and one controller on `brettEnemy@neutral`. The
+  controller is what drives idle/roam/agro poses, punches, jumps and the face-bone channels.
+- `BehaviourBase`-family behaviours expect `Animator` parameters/state names and animation events. The
+  vanilla controller is game content: an external reference in `nullbody` (`m_FileID 73`) and
+  `nullbodyagent` (`m_FileID 6`), in-bundle in `ford` (`m_FileID 0`). Measured.
+- `cullAnimators = true` on `PuppetMaster` and `cullableAnimators = []` (measured): vanilla relies on
+  the puppet's own animator culling rather than an explicit list.
+
+### 3.2 What a code-mod clone may and may not do
+
+| Thing | Runtime clone | Why |
+|---|---|---|
+| Keep the donor Animator + controller, untouched | allowed | you never copy the asset; the game loads it |
+| Read `Animator.runtimeAnimatorController` | allowed | `[INFERENCE]`: a read of a game object reference |
+| Re-serialize / ship the donor controller in your own bundle | **not allowed** | redistribution of game content; see [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md) §legal |
+| Assign **your own** controller to the donor rig | allowed, risky | your controller must implement the states/parameters/events the behaviour expects; the public schema does not exist (doc 18 §Open questions) |
+| Add your own clips via `AnimatorOverrideController` on top of the donor controller | allowed, usually the least invasive | preserves the state machine, swaps clips; does **not** help if your mesh lacks the donor bone names `[INFERENCE]` |
+| Replace clips on the embedded face banks | partly allowed | public `SetEventLines` only; other banks are private `[SerializeField]` (§4.3) |
+
+### 3.3 Swapping the controller at runtime
+
+Two practical shapes, both `[UNVERIFIED]` for behaviour compatibility:
+
+1. **Override clips, keep the graph.** Build an `AnimatorOverrideController` whose
+   `runtimeAnimatorController` is the donor controller and whose clip pairs map donor clips → your clips.
+   The state machine, parameters and events stay identical, so `BehaviourPowerLegs`/`BehaviourHead`
+   continue to work. This is the only swap that does not risk missing animation events.
+2. **Full replacement.** Assign `animator.runtimeAnimatorController = myController`. There is no public
+   schema for the states/parameters/events the behaviour needs (doc 18 §Open questions), so this is
+   trial-and-error and will usually break combat/gaze.
+
+Because the visible mesh is skinned to the ragdoll (§1.3), a controller swap only affects **body pose
+targets**, never the skin directly. If your mesh is driven by bones with donor names it will follow; if
+not, it will not.
+
+## 4. Jaw, eyes and face
+
+### 4.1 Jaw is a physical body, and the face system's mouth point
+
+- `Jaw_M` is a real body in `Physics` (own `Rigidbody`/joint/`Muscle`) and the 17th muscle; its target is
+  `Head_JawSHJnt` (§1.2).
+- `SubBehaviourFaceanim.mouthTran` points at that physical `Head_M/Jaw_M` on `Null Body` (full path
+  measured), and is non-null on `Ford` and `Null Body Agent` (measured). So the "mouth" is a ragdoll body,
+  not a mesh bone. A custom
+  model's jaw bone must therefore either (a) be rebound to `Jaw_M`, or (b) have `mouthTran` repointed.
+- `eyeTran` on the AI behaviour points at `Physics/…/Head_M/EyeTran` (measured), i.e. a point on the head
+  body, not an eye bone.
+
+### 4.2 Eyes and head look
+
+- `RealisticEyeMovements.EyeAndHeadAnimator` is attached to the **target rig** object
+  `brettEnemy@neutral` (18 serialized fields; 22 typetree entries incl. the four MonoBehaviour base keys
+  — measured). For a reskin the fields that matter are `headBoneNonMecanimXform`, `controlData`,
+  `areUpdatedControlledExternally` and `limitHeadAngle`; the full field list and the eyelid/blink fields
+  are [37-avatar-animation-and-face-tracking.md](37-avatar-animation-and-face-tracking.md) §2.
+- It is driven by a look-target component on the same rig (13 serialized fields; 17 typetree entries,
+  measured) whose fields include `pointsOfInterest`, `lookAtPlayerRatio`, `noticePlayerDistance`,
+  `personalSpaceDistance` and `keepTargetEvenWhenLost`
+  [src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/RealisticEyeMovements/LookTargetController.cs:17-49].
+- **Consequence for a reskin:** the eyes that get animated are the donor rig's `l_Eye_01SHJnt` /
+  `r_Eye_01SHJnt`, which are invisible. Your model's eye bones are children of your head, which follows
+  whatever bone you rebound to `Head_M`. If your head bone is `Head_M`'s child, your eyes will inherit
+  head motion but nothing rotates them. Options:
+  1. Parent your eye bones into your head bone and add your own small look driver reading the same
+     player target `[INFERENCE]`.
+  2. Rebind your head mesh bone to a donor bone that the eye animator rotates (it rotates eyes, not the
+     head body) — not sufficient on its own for eye motion.
+  3. Attach `EyeAndHeadAnimator` to your rig and configure eye transforms — it is present in the game
+     assembly and in the Extended facsimiles
+     [src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/RealisticEyeMovements/EyeAndHeadAnimator.cs:1-15],
+     but the serialized configuration it needs (`controlData`, eye transforms) is donor-specific
+     `[UNVERIFIED]`.
+
+### 4.3 Face-event banks and `NPCFaceAudio`
+
+`SubBehaviourFaceanim` is a `[Serializable]` class embedded in the AI behaviour
+(`BehaviourPowerLegs.faceAnim`, also declared on `BehaviourHead`
+[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/BehaviourPowerLegs.cs:182]
+[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/BehaviourHead.cs:47]). Its
+serialized shape — identical to the shipped assets — is `faceAnimEnabled` (`bool`), `mouthTran`
+(`Transform`), and nine `FaceEvent[]` banks: `greetings`, `agros`, `unAgros`, `deaths`, `painSmalls`,
+`painBigs`, `attack1s`, `efforts`, `eventLines`
+[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/SubBehaviourFaceanim.cs:30-59].
+Each `FaceEvent` is `{ AudioClip clip; TriggerIndex triggerIndex; int animIndex; }` with
+`TriggerIndex { Greeting=0, UnAgro=1, PainSmall=2, PainBig=3, Death=4, EventLine=5 }`
+[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/SubBehaviourFaceanim.cs:11-28].
+
+Measured bank contents (Null Body / Ford / Null Body Agent are identical):
+
+| Bank | Count | Meaning |
+|---|---:|---|
+| `greetings` | 9 | greeting lines (indexed by `TriggerGreeting(int)`) |
+| `agros` | 0 | aggro barks |
+| `unAgros` | 3 | de-aggro lines |
+| `deaths` | 3 | death lines |
+| `painSmalls` | 7 | light damage |
+| `painBigs` | 6 | heavy damage |
+| `attack1s` | 3 | attack vocalisations |
+| `efforts` | 0 | effort grunts |
+| `eventLines` | 0 | free-form lines, settable at runtime via `SetEventLines` |
+
+`faceAnimEnabled`: `false` on `Null Body` and `Null Body Agent`, **`true` on `Ford`** (measured). So the
+Null Body "greeting" bank is authored but inert; a clone that flips `faceAnimEnabled` to `true` on a
+Null-Body donor gets speech without any new assets `[INFERENCE]` (the flag gates `UpdateFaceAnim`).
+
+Public API on the class (all bodies of the methods are hollow in the facsimile, so behaviour is
+`[INFERENCE]`): `Greeting(int i = -1)`, `Agro(int i = -1)`, `UnAgro(int i = -1)`, `JumpCharge()`,
+`Jump(float jumpCharge)`, `Pain(float magnitude)`, `Death(int i = -1)`, `Attack1(int i = -1, float odds = 1f)`,
+`EventLine(int i = -1)`, `EventLine(FaceEvent faceEvent, float volume = 1f)`,
+`SetEventLines(FaceEvent[] fEvents)`, `SetCooldown(float time)`, `Reset()`, `UpdateFaceAnim()`
+[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/SubBehaviourFaceanim.cs:96-154].
+
+`NPCFaceAudio` is the *spawn-time* front door for greeting/gesture: `SpawnDecorator` with
+`AIBrain aiBrain`, `BehaviourPowerLegs powerLegBehaviour`, `OnSpawn(GameObject)`,
+`TriggerGreeting(int greet = -1)`, `TriggerGesture(int gest)`
+[game: Assembly-CSharp.dll → NPCFaceAudio]. It is not on the NPC prefab (measured: no such component
+in any of the three bundles), so it is a decorator a content author or a mod attaches through the spawn
+path — see [20-custom-runtime-components.md](20-custom-runtime-components.md) and
+[39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md).
+
+**Replacement reality check.** `faceAnimEnabled` and `mouthTran` are public; the nine banks are
+`private [SerializeField]`, so an interop mod cannot assign them as ordinary fields. Only `eventLines` has
+a public setter (`SetEventLines`). Replacing `greetings`/`painSmalls`/… requires an `Il2CppFieldInfo`
+lookup on the instance or a Harmony patch on the bank selection `[UNVERIFIED]`.
+
+## 5. Materials and LODs
+
+### 5.1 Vanilla numbers
+
+One `LODGroup`, on the target rig at `brettEnemy@neutral/…/Spine_02SHJnt` — the group lives on the
+**animated** hierarchy even when the meshes do not (§1.5). `Null Body` (measured):
+
+| LOD | `screenRelativeHeight` | `fadeTransitionWidth` | Renderers |
+|---:|---:|---:|---:|
+| 0 | 0.30 | 0 | 1 (`LOD0`) |
+| 1 | 0.03 | 0 | 1 (`LOD1`) |
+| 2 | 0.003 | 0 | 1 (`LOD2`) |
+| 3 | 0.0003 | 0 | 1 (`LOD3`) |
+
+`m_LocalReferencePoint ≈ (0.00003, 0.8586, 0.0221)`, `m_Size 1.7775`, `m_FadeMode 0`
+(`LODFadeMode.None` — hard switches; every `fadeTransitionWidth` is 0; the percentage is
+`screenRelativeHeight`),
+`m_AnimateCrossFading false`, `m_LastLODIsBillboard false`. All four LODs share one material.
+
+`Ford` (measured) is the multi-part case: thresholds `0.60 / 0.40 / 0.15 / 0.00526`, and **six** renderers
+per LOD (body, face, hairCap, hairCards, l_hand, r_hand). A reskin must handle every renderer in the entry
+it keeps, or hide the ones it does not want.
+
+### 5.2 Replacing at runtime
+
+- If you keep the donor `LODGroup`, you must `SetLODs(...)` with your renderers; otherwise the group
+  keeps pointing at renderers you replaced or destroyed, and it will cull the wrong thing.
+- If you add renderers without registering them, nothing culls them — they draw at full LOD always.
+- The LODGroup lives on the **target rig**, not on the render object, so reparenting your mesh does not
+  move it. Either move the group or build your own.
+- Screen-relative thresholds are fractions of screen height: 0.30 ≈ the character fills 30 % of the
+  viewport. For a much smaller/larger character, rescale (§5.1 `m_Size`) or the LOD pops.
+- Physics/collision do **not** depend on the renderers (bodies carry their own colliders), so a
+  LOD/material mistake is cosmetic — a mesh/bone mistake is not.
+
+### 5.3 Materials
+
+- Donor material is a single external reference on `Null Body` (multi-part on `Ford`, §1.5); you cannot
+  ship it. Your own materials must be URP/Lit
+  compatible with the game's pipeline (see [24-shaders-materials-urp.md](24-shaders-materials-urp.md)).
+- `VisualDamageController.Renderers[]` on the root is what the damage system flashes; measured serialized fields are
+  `Renderers`, `meshScaleFactor`, `hitScaleFactor` only. NPC hit points live in the behaviour's inline
+  `SubBehaviourHealth`, not a root `Health`. If you swap renderers, update `Renderers[]` or damage feedback
+  targets the old (possibly destroyed) renderers.
+
+## 6. Audio map
+
+### 6.1 Measured inventory
+
+The entire `nullbody` prefab contains **one** `AudioSource`:
+
+| Field | Value |
+|---|---|
+| Path | `NullBody/AiRig/BehaviourPowerLegs/ImpactSrc` |
+| `OutputAudioMixerGroup` | null |
+| `m_audioClip` | null |
+| `m_PlayOnAwake` | false |
+| `m_Volume` / `m_Pitch` | 1.0 / 1.0 |
+| `Spatialize` | **false** |
+| `MinDistance` / `MaxDistance` | 1.0 / 500 |
+| `rolloffMode` | 0 (Logarithmic) |
+| `Priority` | 128 |
+
+The same single `…/AiRig/BehaviourPowerLegs/ImpactSrc` source is the only `AudioSource` on `ford` and
+`nullbodyagent` too (measured). It is referenced by `SubBehaviourSfx.impactSource` (§6.2). There is **no**
+mouth `AudioSource`, no voice
+`AudioSource`, and no footstep `AudioSource` in the prefab: those are created/owned by the behaviours at
+runtime (`SubBehaviourSfx._mouthSource`/`_loopSource` and `SubBehaviourFaceanim._mouthSource` are plain
+private fields, absent from the serialized typetree
+[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSfx.cs:48-55]
+[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/SubBehaviourFaceanim.cs:61-63]).
+
+Other audio-bearing components on the prefab (all measured):
+
+| Component | Serialized fields | Role |
+|---|---|---|
+| `SubBehaviourSfx sfx` (embedded in the AI behaviour) | 16 clip banks + 3 loop clips + `pitchMultiplier` + `impactSource` | all NPC voice/impact audio |
+| `SubBehaviourFaceanim faceAnim` (embedded) | `faceAnimEnabled`, `mouthTran`, 9 `FaceEvent[]` banks | face lines / lips (clip-driven) |
+| `SLZ.SFX.FootstepSFX` on `AiRig/NeutralRoot/FootstepSfx` | `walkConcrete`, `runConcrete` (`AudioClip[]`), `walkOverride`, `runOverride` (`AudioVarianceData`), `volumeMult` | footstep bank + overrides |
+| `NPCFaceAudio` (not on the prefab) | `aiBrain`, `powerLegBehaviour` | greeting/gesture trigger |
+
+The `FootstepSFX` facsimile also declares `outputMixer` and a private `source`
+[src: ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/SLZ/SFX/FootstepSFX.cs:9-21], but the
+shipped `Null Body` component does **not** serialize an `outputMixer` — so the group is applied by the
+runtime implementation, not by the prefab `[INFERENCE]`.
+
+### 6.2 `SubBehaviourSfx` — exact clip fields and API
+
+`[Serializable]`, namespace `SLZ.Marrow.PuppetMasta`, embedded in the behaviour
+[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSfx.cs:7-53]:
+
+| Group | Fields |
+|---|---|
+| `AudioClip[]` banks (16) | `agro`, `unAgro`, `painSmall`, `painBig`, `death`, `jumpCharge`, `jump`, `smallEffort`, `mediumEffort`, `largeEffort`, `attack1`, `attackLand1`, `attack2`, `impactHead`, `impactSpine`, `impactLimb` |
+| `AudioClip` loops (3) | `dotLoop1`, `agroMovementLoop`, `movementLoop` |
+| scalars | `private float pitchMultiplier` (`[SerializeField]`), `public AudioSource impactSource` |
+| runtime-only (not serialized) | `_mouthSource`, `_loopSource`, `_impactCooldownTime`, `_lastImpactImpulse`, `_mapMovement`, `_mapDotLoop` |
+
+Measured bank contents (`Null Body` / `Null Body Agent`; `Ford` in parentheses):
+
+| Bank | count | | Bank | count |
+|---|---:|---|---|---:|
+| `agro` | 3 (0) | | `attack1` | 3 (0) |
+| `unAgro` | 1 (0) | | `attackLand1` | 4 (4) |
+| `painSmall` | 1 (0) | | `attack2` | 0 |
+| `painBig` | 1 (0) | | `impactHead` | 4 (4) |
+| `death` | 1 (0) | | `impactSpine` | 3 (3) |
+| `jumpCharge` | 3 (0) | | `impactLimb` | 3 (3) |
+| `jump` | 3 (0) | | `small/medium/largeEffort` | 0 |
+
+`pitchMultiplier = 1.0` on all three donors; loops all null. Ford has **no** voice banks — his lines are
+face clips (§4.3), which is a useful reminder that "NPC voice" is split across two systems.
+
+Engine-called methods (bodies hollow in the facsimile → behaviour `[INFERENCE]`): `Agro()`, `UnAgro()`,
+`JumpCharge()`, `Jump(float jumpCharge)`, `Pain(float magnitude)`, `Death()`, `SmallEffort()`,
+`Attack1()`, `Attack2()`, `AttackLand1()`, `BlockImpactsFor(float time)`,
+`Impact(MuscleCollision m, float impulse)`, `AttenuateAgroLoop(float, float)`,
+`AttenuateMovementLoop(float, float)`, `AttenuateDot1Loop(float, float, float)`, `StopLoopSource()`,
+`Initiate(BehaviourBase)`, `Respawn()`
+[src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSfx.cs:65-135].
+
+### 6.3 Routing: what plays where
+
+- **Voice/mouth** — **both** `SubBehaviourSfx` and `SubBehaviourFaceanim` declare a private
+  `_mouthSource` (facsimile `SubBehaviourSfx.cs:51`, `SubBehaviourFaceanim.cs:61`); `SubBehaviourSfx`
+  additionally has a private `_loopSource`. Neither is serialized, so which source plays barks vs face
+  lines is not visible in metadata (`[UNVERIFIED]`), and doc 37 §3.1 attributes `_mouthSource` to the
+  faceanim class. Practically, do not assume a single voice source: retarget `mouthTran`/`faceAnimEnabled`,
+  replace both banks, and test. You also cannot author their mixer group or 3D settings on the prefab; the
+  behaviour sets them. The `npcVocals` static group on `Audio3dManager` is the documented destination for
+  NPC vocals ([32-audio-and-vfx.md](32-audio-and-vfx.md) §2.1, §6.2) — assigning it is the game's job, not
+  the prefab's `[INFERENCE]`.
+- **Impacts** — `SubBehaviourSfx.Impact(MuscleCollision, float)` plays through `impactSource`, which is a
+  real scene `AudioSource` at `AiRig/BehaviourPowerLegs/ImpactSrc`. Measured settings: **spatialize off**,
+  min 1 m, max 500 m, logarithmic rolloff, no mixer group override. Because it is serialized, a mod can
+  retune it (`outputAudioMixerGroup`, `minDistance`, `spatialBlend`) per instance.
+- **Footsteps** — `FootstepSFX` on `AiRig/NeutralRoot/FootstepSfx` with concrete bank + `AudioVarianceData`
+  overrides. Its private `source` is created at runtime.
+- **Ambience/music/zone** — not on NPCs; see [32-audio-and-vfx.md](32-audio-and-vfx.md) §4.
+
+### 6.4 Runtime clip replacement
+
+The `SubBehaviourSfx` banks are **public fields on a serializable class instance**, so replacement is a
+plain assignment (no reflection) as long as the instance is reachable. That instance is per-behaviour,
+i.e. per spawned prefab instance — pooled NPCs therefore keep your clips after the first assignment and
+you should re-apply on spawn to be safe.
+
+Order of preference:
+
+1. **Swap banks on the spawned instance** — cheapest, no asset work, keeps every trigger/animation path.
+2. **Fix up the mouth source placement** if your model's mouth is elsewhere: repoint
+   `faceAnim.mouthTran` (public) and/or the behaviour's `eyeTran` (public where declared).
+3. **Adjust `pitchMultiplier`** (private `[SerializeField]`) for body-size variety — needs field lookup.
+4. **Replace face banks** (`greetings`, `painSmalls`, …) — private `[SerializeField]`; needs field lookup
+   or Harmony. `SetEventLines` is the only public bank setter.
+5. **Replace the whole `sfx`/`faceAnim` instance** — legal at the interop level (assign the field), and it
+   removes any dependency on donor clip references, but you must fill every bank you rely on.
+
+Clip-bearing `AudioClip` objects you assign must be real clips loaded into the game (AssetBundle /
+embedded resource), not `null` — a null entry in a bank is what makes some barks silent. Asset delivery
+is [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md) §asset loading.
+
+### 6.5 Voice, barks, greeting, gesture — the timeline
+
+A clone's spoken behaviour is three cooperating behaviours (which of the two `_mouthSource` fields
+actually plays voice is `[UNVERIFIED]`, §6.3):
+
+| Behaviour | Trigger source (inferred) | Your control |
+|---|---|---|
+| `SubBehaviourSfx` | AI state changes (agro/unagro/jump/pain/death/throw) from the behaviour | replace clip banks, `pitchMultiplier` |
+| `SubBehaviourFaceanim` | same state changes plus explicit `Greeting`/`EventLine`, gated by `faceAnimEnabled` | flip `faceAnimEnabled`, replace banks, `SetEventLines` |
+| `NPCFaceAudio` | `OnSpawn` + external calls `TriggerGreeting(int)` / `TriggerGesture(int)` | where the "hello" line comes from; index into `greetings` |
+
+`TriggerGreeting(int greet = -1)` and `TriggerGesture(int gest)` take an index with a default sentinel,
+which is the same `-1 = pick random` convention the faceanim API uses
+[game: Assembly-CSharp.dll → NPCFaceAudio]
+[src: ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/SubBehaviourFaceanim.cs:112-118].
+That `-1` means random is `[INFERENCE]`: the cited ranges prove the default value, not the pick logic.
+If your model must "talk on spawn", the safe shape is: assign your `greetings` content, ensure
+`faceAnimEnabled` is true, then call `Greeting()`/`TriggerGreeting()` yourself from a spawn hook rather
+than relying on the decorator existing.
+
+## 7. Compile-shaped code
+
+All snippets are **compile-shaped, not compiled**: they are written against the interop type names and
+serialized field names documented above, and they have not been built or run. Member access to
+`private [SerializeField]` fields is deliberately avoided or flagged. Each block repeats the `using`
+directives it needs, so any block can be pasted on its own.
+
+### 7.1 Visual-only rebind on a spawned NPC
+
+```csharp
+// COMPILE-SHAPED — PCVR, MelonLoader + Il2CppInterop. Not compiled, not run.
+using System.Collections.Generic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using MelonLoader;
+using UnityEngine;
+using Il2CppSLZ.Marrow.AI;            // AIBrain
+using Il2CppSLZ.Marrow.PuppetMasta;   // PuppetMaster
+
+// name -> donor physics transform, built once per donor kind
+static Dictionary<string, Transform> CollectBodies(GameObject npc)
+{
+    var map = new Dictionary<string, Transform>();
+    var physics = npc.transform.Find("Physics");        // measured vanilla path
+    if (physics == null) return map;
+    foreach (var t in physics.GetComponentsInChildren<Transform>(true))
+        map[t.name] = t;                                 // Root_M, Spine_M, skn_spine1, ...
+    return map;
+}
+
+// our mesh bone names are OUR choice; map them to donor bodies
+static void Rebind(GameObject npc, SkinnedMeshRenderer smr, string[] bodyNames, Transform rootBone)
+{
+    var bodies = CollectBodies(npc);
+    var bones = new Transform[bodyNames.Length];
+    for (int i = 0; i < bodyNames.Length; i++)
+    {
+        if (!bodies.TryGetValue(bodyNames[i], out var b))
+        {
+            MelonLogger.Warning($"rebind: missing donor body '{bodyNames[i]}'");
+            return;                                     // never assign a partial array
+        }
+        bones[i] = b;
+    }
+    smr.bones = new Il2CppReferenceArray<Transform>(bones);
+    smr.rootBone = rootBone;   // Null Body: target-rig .../MAINSHJnt; Ford: a physics body (Root_M)
+    // mesh must be pre-skinned against this exact bone order
+}
+```
+
+### 7.2 Using the vanilla `SkinnedBoneRebind` component
+
+```csharp
+// COMPILE-SHAPED — same caveats. The native Awake() is private; set the fields before it runs.
+using UnityEngine;
+using Il2CppSLZ.Marrow.PuppetMasta;   // SkinnedBoneRebind lives in SLZ.Marrow.dll
+
+static void AddVanillaRebind(GameObject host, SkinnedMeshRenderer smr, Transform[] bodies)
+{
+    bool wasActive = host.activeSelf;
+    host.SetActive(false);                                 // defer Awake()
+    var rebind = host.AddComponent<SkinnedBoneRebind>();
+    rebind.skinnedMeshRenderer = smr;
+    rebind.bones = new Il2CppReferenceArray<Transform>(bodies);
+    rebind.rebindBone = new Il2CppStructArray<bool>(bodies.Length);   // mirror Null Body: all false
+    // Ford's face renderer ships rebindBone[75]/[76] = true (eye bones), so do not assume it is ignored
+    host.SetActive(wasActive);                             // Awake() -> RebindTool()
+}
+```
+
+`rebindBone`/`meshToRead`/`meshToWrite` semantics are inside opaque IL2CPP bodies — mirror the vanilla
+values (all `false`, null meshes) and verify visually `[UNVERIFIED]`. `RebindTool()` is callable through
+the public interop wrapper if you need a manual re-run after assigning fields (`[UNVERIFIED]` whether it
+is idempotent).
+
+### 7.3 Voice bank replacement
+
+```csharp
+// COMPILE-SHAPED. sfx is a serialized *instance* on the AI behaviour; banks are public fields.
+using UnityEngine;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Il2CppSLZ.Marrow.AI;
+using Il2CppSLZ.Marrow.PuppetMasta;      // SubBehaviourSfx
+using Il2CppPuppetMasta;                 // BehaviourPowerLegs (Assembly-CSharp)
+
+static void ReplaceVoice(GameObject npc, AudioClip[] agro, AudioClip[] painSmall, AudioClip[] death)
+{
+    var brain = npc.GetComponentInChildren<AIBrain>();
+    var legs  = brain != null ? brain.behaviour.TryCast<BehaviourPowerLegs>() : null;
+    if (legs == null) return;
+
+    var sfx = legs.sfx;                                  // serialized SubBehaviourSfx instance
+    if (agro      != null) sfx.agro      = new Il2CppReferenceArray<AudioClip>(agro);
+    if (painSmall != null) sfx.painSmall = new Il2CppReferenceArray<AudioClip>(painSmall);
+    if (death     != null) sfx.death     = new Il2CppReferenceArray<AudioClip>(death);
+    // sfx.pitchMultiplier is private [SerializeField] -> Il2CppFieldInfo lookup, not a field assignment
+}
+```
+
+Re-apply on every spawn for pooled NPCs. If the behaviour type does not expose `sfx` publicly in the
+build you target, resolve it with `Il2CppFieldInfo` on the concrete behaviour type `[UNVERIFIED]`.
+
+### 7.4 Eye/mouth retarget and greeting
+
+```csharp
+// COMPILE-SHAPED. eyeTran / faceAnim.all fields shown are public in the facsimile.
+using UnityEngine;
+using Il2CppPuppetMasta;            // BehaviourPowerLegs (Assembly-CSharp)
+using Il2CppSLZ.Bonelab;            // NPCFaceAudio
+
+static void RetargetFace(BehaviourPowerLegs legs, Transform eyePoint, Transform mouthPoint)
+{
+    if (eyePoint   != null) legs.eyeTran = eyePoint;      // vanilla: Physics/.../Head_M/EyeTran
+    if (mouthPoint != null) legs.faceAnim.mouthTran = mouthPoint;   // vanilla: Head_M/Jaw_M
+    legs.faceAnim.faceAnimEnabled = true;                 // Null Body ships false
+}
+
+static void SayHello(NPCFaceAudio decorator, int greetIndex = -1)
+{
+    decorator.TriggerGreeting(greetIndex);                // -1 = sentinel, behaviour picks
+}
+```
+
+Declared-on-which-class caveat: the shipped behaviour object at `AiRig/BehaviourPowerLegs` serializes
+`sfx`, `faceAnim`, `eyeTran`, `locoState` **together** (114 serialized fields; 118 typetree entries
+including the four MonoBehaviour base keys — measured), while the Extended
+facsimiles split those names between `PuppetMasta.BehaviourPowerLegs` (`faceAnim`,
+`BehaviourPowerLegs.cs:182`) and `PuppetMasta.BehaviourHead` (`sfx` `:45`, `faceAnim` `:47`, `locoState` `:83`, `eyeTran` `:93`). Trust the shipped typetree over the facsimile when the compiler disagrees.
+
+## 8. Failure table
+
+| Symptom after a reskin | Cause | Fix |
+|---|---|---|
+| Mesh is inside-out / collapsed to a point | Bone array not aligned with the mesh's bindposes | Rebuild `bones` in the mesh's own order; set `rootBone` to one ancestor above every bone |
+| Mesh stays in T-pose while the ragdoll moves | Renderer not rebound at all (donor component destroyed with the old objects) | Assign `bones`/`rootBone` yourself or add `SkinnedBoneRebind` per §7.2 |
+| Character stretches when the ragdoll settles | Bind pose ≠ physics rest pose, or `rootBone` above the puppet | Align the model to the vanilla rest pose; root the skin at the puppet's common ancestor (Ford's variant roots at physics bodies) |
+| Eyes never move | Donor eye bones are on the invisible rig | Drive your own eye bones / attach `EyeAndHeadAnimator` |
+| Jaw clips through the face | `faceAnim.mouthTran` still points at the donor `Jaw_M` which no longer matches your jaw | Repoint `mouthTran`, or skin your jaw bone to `Jaw_M` |
+| Voice silent after swapping clips | `sfx` banks replaced on the prefab, not on the spawned instance; or null entries in the bank | Assign on the instance, fill every bank you rely on |
+| Bank swap has no effect on barks | You edited the wrong instance (pooled prefab re-despawned) | Re-apply in the spawn hook; `SpawnDecorator.OnSpawn` is the vanilla counterpart |
+| Face lines never play | `faceAnimEnabled` false (Null Body / Null Body Agent default) | Set it true, or call `Greeting`/`EventLine` explicitly |
+| Greeting still silent with `faceAnimEnabled` true | `greetings` bank empty in your replacement, or `NPCFaceAudio` absent | Provide clips; call `faceAnim.Greeting(i)` directly |
+| LODs pop or vanish | `LODGroup` still references the destroyed donor renderers | `SetLODs` with your renderers, or disable the donor group |
+| Character invisible but present | Renderers parented outside the active hierarchy, or `VisualDamageController.Renderers[]`/culling disagree | Keep render objects under the NPC root; update `VisualDamageController.Renderers[]` |
+| Whole ragdoll explodes after retarget | `Muscle.target` set to a bone that is a child of the muscle body (feedback loop) | Targets must live on the animation rig, never under `Physics` |
+| Ragdoll frozen in air | `targetRoot`/muscle targets destroyed → no target pose | Keep the target rig alive; verify `PuppetMaster.targetRoot` is non-null |
+| Hands snap to empty space | IK targets (`SubBehaviourIk.lfHandTarget`/`rtHandTarget`) still reference donor bones | Repoint or disable arm IK |
+| Climb/zip throws null refs | `AgentLinkControl` RB/joint arrays reference replaced bodies | Update the arrays or keep the donor bodies |
+| Physics works, no sound at all | You replaced the behaviour and lost `impactSource` | Assign `sfx.impactSource` to a live `AudioSource` (vanilla: `…/ImpactSrc`) |
+| Impacts audible from the wrong place | `impactSource` left on the donor rig point | Move the `ImpactSrc` object under your head/chest body |
+
+## Verification notes
+
+- Measured with UnityPy 1.25.4 on `nullbody.bundle`, `ford.bundle`, `nullbodyagent.bundle` from
+  `<BONELAB_INSTALL>\BONELAB_Steam_Windows64_Data\StreamingAssets\aa\StandaloneWindows64\bonelabcontent_spawnables_assets_spawnable\`:
+  object type counts, full Transform trees, `Animator`/`Avatar`/`LODGroup`/`SkinnedMeshRenderer`/`AudioSource`
+  typetrees, MonoBehaviour typetrees (149 on Null Body), `PuppetMaster.muscles[17]` targets resolved to
+  bone paths, `SkinnedBoneRebind` fields per LOD, `SubBehaviourSfx`/`SubBehaviourFaceanim` serialized
+  contents on all three donors.
+- Type surfaces read from `Il2CppSLZ.Marrow.dll` (`SkinnedBoneRebind` fields and its private
+  `Awake`/`RebindTool`), `Assembly-CSharp.dll` (`NPCFaceAudio`, `BehaviourHead`, `BehaviourPowerLegs`,
+  `EyeAndHeadAnimator`), and the Extended facsimiles under
+  `ext/MarrowSDKExt/.../PuppetMasta/SubBehaviourSfx.cs`,
+  `ext/Marrow-ExtendedSDK-MAINTAINED/Scripts/Assembly-CSharp/PuppetMasta/SubBehaviourFaceanim.cs`,
+  `.../BehaviourHead.cs`, `.../BehaviourPowerLegs.cs`,
+  `ext/Marrow-ExtendedSDK-PATCH-2/SDK Extras/Assembly-CSharp/SLZ/SFX/FootstepSFX.cs`.
+- Every `[src:]` line was resolved by `_research/validate_citations.py`.
+- No Unity Editor run, no BONELAB spawn, no audio playback test. Behavioural claims are `[INFERENCE]`;
+  anything depending on a private method body is `[UNVERIFIED]`.
+
+## Open questions
+
+- `rebindBone` is set on Ford's eye bones only; what `RebindTool()` does differently for a `true`
+  entry (orientation? bind-pose override?) — and what `meshToRead`/`meshToWrite` do — is still opaque.
+  It is not an editor-time-only option: shipped content uses it.
+- Does `Awake()` run before or after `PuppetMaster` binds muscles? Determines whether a mod-added rebind
+  sees final body transforms.
+- Which mixer group does the runtime assign to `_mouthSource`? Not serialized, not visible in metadata.
+- Is `BehaviourPowerLegs` in this build the class that declares `sfx`/`eyeTran`, or does the shipped
+  behaviour derive from a head behaviour? The 114-field typetree does not match either facsimile exactly.
+- Does `AnimatorOverrideController` over the donor controller actually preserve behaviour animation
+  events? Needs an in-game test.
+- Does a swapped mesh need `m_UpdateWhenOffscreen = false` and `cullingMode` matching the donor to avoid
+  disappearing at the screen edge? Donor uses `false`; untested for custom meshes.
+
+## Cross-links
+
+- Donor catalog, clone sequence, asset delivery, spawn/registration, pooling, legal: [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md)
+- Vanilla hierarchy, three authoring routes, field tables: [18-npc-creation.md](18-npc-creation.md)
+- NPC field tables in Extended authoring: [05b-extended-weapon-authoring.md](05b-extended-weapon-authoring.md) §6
+- Injecting components / pallet binding of injected types: [20-custom-runtime-components.md](20-custom-runtime-components.md)
+- Audio graph, mixer groups, `Audio3dManager`, VFX: [32-audio-and-vfx.md](32-audio-and-vfx.md)
+- Avatar face/eye/jaw surface, visemes, `EyeAndHeadAnimator`: [37-avatar-animation-and-face-tracking.md](37-avatar-animation-and-face-tracking.md)
+- Spawn recipes (`HelperMethods.SpawnCrate`, `AssetSpawner.Spawn`): [14-code-mod-recipes.md](14-code-mod-recipes.md)
+- Materials/URP constraints: [24-shaders-materials-urp.md](24-shaders-materials-urp.md)
 
 
 <!-- ===== 09-api-index/sdk-api-1.2.0.md ===== -->
@@ -22769,6 +24472,24 @@ Published **2025-05-05**. Explains the two ecosystems: mod.io content mods insta
 ### "How to Get Fusion & CodeMods in BONELAB (STEAM ONLY)" — MemorizeGM
 `https://mod.io/g/bonelab/r/how-to-get-fusion-codemods-in-bonelab-steam-only`
 Published **2026-08-18**. Current step-by-step for MelonLoader → BoneLib → Fusion, including Steam "Browse local files", installer, Mods DLL copy, first launch, Fusion login. Consistent with the first-party wiki. Its Fusion link points at an unofficial fork release (0.2.1), not Lakatrazz's repo — use Thunderstore/Lakatrazz instead.
+
+## NPC cloning and reskin sources (local, read-only)
+
+### Donor NPC bundles — primary (local asset data)
+`<BONELAB_INSTALL>\BONELAB_Steam_Windows64_Data\StreamingAssets\aa\StandaloneWindows64\bonelabcontent_spawnables_assets_spawnable\{nullbody,ford,nullbodyagent}.bundle`
+
+Shipped UnityFS bundles for the vanilla humanoid NPCs. Parsed read-only with UnityPy 1.25.4 type-trees (no asset extraction, install untouched) for the GameObject/Transform/renderer counts, the 17-muscle order and per-muscle `props`, `SkinnedBoneRebind` bone arrays, and the audio/face inventory in `39`/`40`. Barcodes come from the sibling `SLZ.BONELAB.Content.pallet.json`. The bundles are not redistributed.
+
+### BoneLib spawn and asset APIs — primary
+BoneLib 3.1.4 decompile (`bone-HelperMethods.cs`, `Hooking`, `Page`, `Player`): `HelperMethods.SpawnCrate`, `LoadEmbeddedAssetBundle`, `LoadPersistentAsset`, `Hooking.OnWarehouseReady`, `Page.Root.CreateFunction`, `Player.HandsExist`/`RightHand`. Repo `https://github.com/yowchap/BoneLib` tracks 3.2.2; APK/DLL surface checked 2026-12-12. Used for the spawn/registration routes in doc 39 §5.
+
+### Extended NPC scripts and the NPC toolkit — primary/secondary
+`%USERPROFILE%\marrow-research\extended\MarrowSDKExt` (and MAINTAINED/PATCH-2): dummy/facsimile
+scripts for `AIBrain`, `BehaviourBaseNav`, `BaseEnemyConfig`, `SpawnAISettings`, `NPCFaceAudio`,
+`SkinnedBoneRebind`, `SubBehaviourSfx`, `SubBehaviourFaceanim`; bodies are stubs. The lab tool
+`marrow-research/online/npc/marrow-npc-toolkit` (`NativeBehaviourValidation.cs`,
+`NativeInteractionPass.cs`) supplies the `dontClearBaseConfig` writer/validator evidence. Neither
+tree is redistributed.
 
 ## Local artifacts (this machine)
 

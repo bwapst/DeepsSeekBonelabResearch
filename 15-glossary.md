@@ -157,6 +157,20 @@ Terms are defined as they are used in this KB. Version-specific behavior is note
 
 **`PalletCollisionException`** — Forklift install-time rejection when a downloaded pallet's barcode already exists. The warehouse load path does not use it: `_palletRegistry[barcode]` silently last-write-wins.
 
+## NPC cloning and reskin (PCVR)
+
+**Donor clone** — Runtime approach to a custom NPC: spawn a shipped NPC crate (for example `SLZ.BONELAB.Content.Spawnable.NullBody`), keep its AI brain, behaviour, ragdoll, and Animator, then replace the visible mesh and audio with mod-owned assets. The donor prefab and its clips are never copied or shipped.
+
+**`SkinnedBoneRebind`** — `SLZ.Marrow.PuppetMasta.SkinnedBoneRebind` component on each donor LOD renderer. Its `bones[]` array holds `Physics/*` ragdoll bodies, so it rebinds the visible skin from the **ragdoll**, not the animated target rig. `rebindBone[]`, `skinnedMeshRenderer`, `meshToRead`, `meshToWrite`, and `RebindTool()` are the public surface.
+
+**`SubBehaviourSfx`** — Serialized NPC voice/impact sub-behaviour on the AI behaviour: 16 `AudioClip[]` banks (`agro`, `painSmall`, `painBig`, `death`, `impactHead`…), three loop clips, `pitchMultiplier`, and an `impactSource` `AudioSource`. The prefab has no separate voice `AudioSource`; banks are replaced on the behaviour.
+
+**`NPCFaceAudio`** — `SpawnDecorator` that wires `AIBrain` + `BehaviourPowerLegs` and exposes `TriggerGreeting(int)`/`TriggerGesture(int)`; the public entry point for a scripted "say hello" or gesture.
+
+**`SpawnAISettings`** — `SpawnDecorator` used by `CrateSpawner` encounters: `overrideConfig` (`BaseEnemyConfig`), home/roam/waypoint fields. It only applies through a `CrateSpawner` decorator; a direct-spawn clone must call `AIBrain.SetBaseConfig` or `BehaviourBaseNav.ApplyOverrideConfig`.
+
+**`VisualDamageController`** — Root component on a shipped NPC (`Renderers[]`, `meshScaleFactor`, `hitScaleFactor`) that flashes the damage visuals. It is **not** `Health`; NPC hit points live in the behaviour's inline `SubBehaviourHealth`.
+
 ## Code modding
 
 **MelonLoader** — IL2CPP/Mono Unity mod loader. Injects via `version.dll`, generates `Il2CppAssemblies`, loads `Mods`/`Plugins`/`UserLibs`.

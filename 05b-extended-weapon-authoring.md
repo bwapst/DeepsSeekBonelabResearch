@@ -465,6 +465,8 @@ Known conflicts / failure modes:
 - Package `PuppetMasta` dummies are incomplete (25 of 47 game classes); if a shipped behaviour class has no dummy, it cannot be added in the editor at all — the NPC must ship without it or you must copy the missing class shape from the game assembly yourself.
 - `BehaviourPuppet` in the RootMotion namespace was not found in the current `Assembly-CSharp.dll` class list `[UNVERIFIED]`; treat zip `PuppetMasta.*` as legacy-only.
 
+This section owns the NPC field tables. For cloning a shipped donor's AI instead of authoring a behaviour from scratch, see [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md); for replacing its model and audio, see [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md).
+
 ## 7. Example teardown (evidence + staleness)
 
 Parsed YAML, not eyeballed. Root = `MinimalRifle`, `MinimalMagazine`, `MinimalProjectile`, `Minimal Cartridge`, `Minimal Cartridge Case`, `SimpleCanItem`, `MinimalSword`, `SimpleHandgunExample`.

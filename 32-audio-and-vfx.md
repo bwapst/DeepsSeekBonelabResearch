@@ -304,7 +304,7 @@ Gun wiring (game): `Gun.gunSFX`, `muzzleFlareSpawnable : Spawnable`, `spawnableC
 
 The NPC audio profile (what the Extended NPC wizard writes as "Audio Profile"). Banks in order: `agro`, `unAgro`, `painSmall`, `painBig`, `death`, `jumpCharge`, `jump`, `smallEffort`, `mediumEffort`, `largeEffort`, `attack1`, `attackLand1`, `attack2`, `impactHead`, `impactSpine`, `impactLimb` are `AudioClip[]`; `dotLoop1`, `agroMovementLoop`, and `movementLoop` are single `AudioClip` fields. Plus `pitchMultiplier`, `impactSource: AudioSource`, and private `_mouthSource`, `_loopSource`, `_mapMovement`, `_mapDotLoop`, `_impactCooldownTime`, `_lastImpactImpulse`. [src: ext/MarrowSDKExt/Scripts/SLZ.Marrow/SLZ/Marrow/PuppetMasta/SubBehaviourSfx.cs:8-53]
 
-Mouth sounds go through `npcVocals`; `impactSource` is a real `AudioSource` on the head/spine (3D by scene setup, not by the managed player); DOT and movement loops are managed and must be started/stopped by the behaviour, not animation events.
+Mouth sounds go through `npcVocals`; `impactSource` is a real `AudioSource` on the head/spine (3D by scene setup, not by the managed player); DOT and movement loops are managed and must be started/stopped by the behaviour, not animation events. Replacing these banks on a cloned donor NPC is covered in [40-npc-model-and-audio-replacement.md](40-npc-model-and-audio-replacement.md) §6; the clone route is [39-custom-npcs-from-donor-ai.md](39-custom-npcs-from-donor-ai.md).
 
 ### 6.3 Vehicles
 
