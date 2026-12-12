@@ -45,6 +45,7 @@ ORDER = [
     "35-avatar-performance-and-case-studies.md",
     "36-game-update-history.md",
     "37-avatar-animation-and-face-tracking.md",
+    "38-mod-distribution-and-repositories.md",
     "09-api-index/sdk-api-1.2.0.md",
     "09-api-index/sdk-api-1.2.1-delta.md",
     "09-api-index/game-runtime-types.md",

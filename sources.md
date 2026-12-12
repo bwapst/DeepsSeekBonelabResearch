@@ -42,6 +42,26 @@ Served JSON, checked 2026-12-10:
 - Backlot version 1.2.0 only (plus older 1.1.0); depends on `com.stresslevelzero.marrow.sdk` **1.2.0** exactly; tarball on the Backlot GitHub release.
 - Confirms the registry, not the wiki, is the source of truth for what a new project gets today.
 
+### Marrow Forklift distribution model — primary (SDK source + live repository)
+`Scripts/SLZ.Marrow/SLZ.Marrow.Forklift.Model/*.cs`, `SLZ.Marrow.Forklift.ModRepositoryWorkflow`,
+`ModDownloader`, `ModTargetResolver`, and `PalletManifest` in SDK 1.2.0/1.2.1; the same surface is
+mirrored by the Extended SDK facsimiles and readable in `Il2CppSLZ.Marrow.dll` (1.744.58126).
+
+`https://mods.stresslevelzero.com/repository.json` — official repository, fetched **2026-12-12**
+(2,379 bytes, `version: 2`, two listings: `SLZ.DuckSeason` and `SLZ.HoverJunkers`, with `pc` and
+`oculus-quest` target keys).
+
+`https://mods.stresslevelzero.com/SLZ.HoverJunkers.Patch04/SLZ.HoverJunkers.Patch04.PC.zip` —
+checked **2026-12-12** by HTTP range request (45,538,395 bytes, 17 entries, single top-level
+`SLZ.HoverJunkers/`). Only `pallet.json` identity fields were read; the zip is not redistributed.
+
+### mod.io REST API — primary, current
+`https://docs.mod.io/restapiref/` — fetched **2026-12-12**. Documents the `modfile` object and the
+`binary_url` caveat: when the game requires API-initiated downloads, `binary_url` carries a
+verification hash and must not be cached or reused. `gameId`/`modId`/`modfileId` are the ids
+`ModIOModTarget` stores. Store-side upload/review workflow is not documented here and stays
+`[UNVERIFIED]`.
+
 ### BONELAB — official store/news — primary
 `https://store.steampowered.com/app/1592190/`
 `https://steamcommunity.com/games/1592190/announcements/detail/4182232471524699595` (Patch #6, 2024-08-27)

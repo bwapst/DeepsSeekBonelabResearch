@@ -46,12 +46,12 @@ If an artifact is missing, create a minimal version before spawning writers. Do 
 
 ## 1. Current state
 
-- **47 published markdown docs**, roughly **19,800 lines**, **1,840 validated citations** at this handoff.
-- Single-file bundle: **46 sections**, `marrow-kb.full.md`.
-- Published repo includes `audit.md`, `audit-avatar.md`, `audit-avatar-face.md`, `tools/` (including the public CI checker), and API indexes.
+- **49 published markdown docs**, roughly **20,400 lines**, **1,927 validated citations** at this handoff.
+- Single-file bundle: **47 sections**, `marrow-kb.full.md`.
+- Published repo includes `audit.md`, `audit-avatar.md`, `audit-avatar-face.md`, `audit-mod-distribution.md`, `tools/` (including the public CI checker), and API indexes.
 - Current docs cover ecosystem/setup, warehouse/crates/pallets, runtime systems, editor/Backlot, Extended SDK, code modding, workflows, pitfalls, pallets/serialization, game internals, avatars, levels, weapons, NPCs, custom components, vehicles, save data, Quest, shaders, LabFusion, debugging, architecture, UI, level scripting, audio/VFX, and avatar import/runtime/performance.
-- Latest completed wave: **avatar animation and face tracking** — `37-avatar-animation-and-face-tracking.md`, plus `36-game-update-history.md` and its audit fixes; earlier custom-avatar wave: `33-avatar-modding-and-import.md`, `34-avatar-runtime-and-selection.md`, `35-avatar-performance-and-case-studies.md`, and corrections to `12-avatar-and-rig-authoring.md`.
-- Current known-good audit reports: `audit.md` (docs 01–16, 17 where it intersects), `audit-avatar.md` (12, 33–35), `audit-avatar-face.md` (37, plus doc 36 recheck), plus internal wave reports in `_research/`.
+- Latest completed wave: **mod distribution and repositories** — `38-mod-distribution-and-repositories.md`; previous wave: **avatar animation and face tracking** — `37-avatar-animation-and-face-tracking.md`, plus `36-game-update-history.md` and its audit fixes; earlier: `33-avatar-modding-and-import.md`, `34-avatar-runtime-and-selection.md`, `35-avatar-performance-and-case-studies.md`, and corrections to `12-avatar-and-rig-authoring.md`.
+- Current known-good audit reports: `audit.md` (docs 01–16, 17 where it intersects), `audit-avatar.md` (12, 33–35), `audit-avatar-face.md` (37, plus doc 36 recheck), `audit-mod-distribution.md` (38), plus internal wave reports in `_research/`.
 
 Verify the current state rather than trusting this snapshot:
 
@@ -535,7 +535,7 @@ Confirm a real gap before starting; do not duplicate existing docs.
 3. **Quest device profiling.** Measure avatar/level load, frame time, memory, texture compression, and streaming on actual Quest hardware; turn the current budget guidance into observed data.
 4. **LabFusion module authoring and sync edge cases.** Custom messages, modules, ownership, late join, avatar/content downloads, and host/client mismatch. Pin the tested Fusion version.
 5. **Extended SDK weapon internals.** `29` covers attachments/ammo; deepen `Gun`/magazine/projectile/recoil/animation internals only if source/decompile supports it.
-6. **Mod distribution and release engineering.** Pallet naming, versioning, dependencies, mod.io upload, load order, manifests, licensing/attribution. Avoid claiming a store workflow that was not verified.
+6. **Mod distribution follow-ups.** Resolve doc 38's `[UNVERIFIED]` items: official-repository merge semantics, `#` comment handling in `repositories.txt`, update-detection inputs, non-zip payloads, and the mod.io store-side upload/review workflow.
 7. **Level/game-mode case studies.** Real complex levels: checkpointing, encounters, VoidLogic, save interactions, multiplayer host authority.
 8. **Automated CI for the KB.** Link checker, citation validator, bundle section check, PII regex, and a published-vs-local diff. The current checks are manual commands.
 

@@ -27,6 +27,7 @@ separate **verified facts** from **inference** and **unverified behavior**.
 | Avatar performance and case studies | [`35-avatar-performance-and-case-studies.md`](35-avatar-performance-and-case-studies.md) |
 | Game update history / version correlation | [`36-game-update-history.md`](36-game-update-history.md) |
 | Avatar animation, eyes/head, visemes, face tracking | [`37-avatar-animation-and-face-tracking.md`](37-avatar-animation-and-face-tracking.md) |
+| Distribution, repositories, install/update lifecycle | [`38-mod-distribution-and-repositories.md`](38-mod-distribution-and-repositories.md) |
 | Building a gun | [`05b-extended-weapon-authoring.md`](05b-extended-weapon-authoring.md) |
 | Building an NPC | [`18-npc-creation.md`](18-npc-creation.md) |
 | Building a vehicle or destructible | [`21-vehicles-physics-destruction.md`](21-vehicles-physics-destruction.md) |
@@ -63,13 +64,14 @@ separate **verified facts** from **inference** and **unverified behavior**.
 ## Verification
 
 - Every `[src: path:line]` citation is mechanically checked to resolve to a real
-  file and in-range line (1,840 validated citations).
+  file and in-range line (1,927 validated citations).
 - The code-mod recipe project was compiled against the installed BONELAB
   assemblies with `0 warnings / 0 errors`.
-- The KB is 47 markdown docs (~19.8k lines), audited in waves: docs 01–16 (17 where it
+- The KB is 49 markdown docs (~20.4k lines), audited in waves: docs 01–16 (17 where it
   intersects) by the independent audit (verdict **pass after fixes**, no remaining Critical/Major
   findings), 18–28 by separate wave-2 audits, 29–32 by a dedicated wave-3 audit,
-  33–35 by an avatar-wave audit, 36 by a game-history audit, and 37 by a face-animation audit.
+  33–35 by an avatar-wave audit, 36 by a game-history audit, 37 by a face-animation audit, and
+  38 by a distribution/repository audit.
 - Runtime claims that could not be observed in-game are marked `[INFERENCE]` or
   `[UNVERIFIED]`; no Unity Editor or in-game test was performed for most docs.
 
@@ -83,6 +85,7 @@ tools/                   Citation validator, bundle builder, avatar corpus scann
 audit.md                 Independent audit report (docs 01–16)
 audit-avatar.md          Avatar-wave audit (12, 33–35)
 audit-avatar-face.md     Face-animation audit (37)
+audit-mod-distribution.md  Distribution/repository audit (38)
 marrow-kb.full.md        Single-file concatenation of the docs
 ```
 

@@ -23,6 +23,9 @@ Git package `https://github.com/notnotnotswipez/MarrowSDKExt.git` + the MAINTAIN
 **Where do content mods go?**
 `%USERPROFILE%\AppData\LocalLow\Stress Level Zero\BONELAB\Mods\<Author>.<Pallet>`. Code mods go to `<game>\Mods` instead. See `07` §5/§10.
 
+**How does BONELAB find or update a mod repository?**
+Forklift reads `repositories.txt` (one URL per line) from the game's persistent-data directory; each repository is a `mod-repo#0` JSON whose `mod-listing#0` entries carry a pallet barcode, version, and `pc`/`oculus-quest` download targets. Updates compare the listing version with the installed pallet, so bump the pallet `version` on release. See `38-mod-distribution-and-repositories.md` §3–§7.
+
 **How do I update a mod without restarting?**
 Repack, copy the folder, then `aw.reload` in the DevMode WebSocket console (`ws://127.0.0.1:50152/console`). `level.reload` re-enters the level. See `07` §10.
 

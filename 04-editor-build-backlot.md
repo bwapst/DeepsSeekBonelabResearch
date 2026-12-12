@@ -203,6 +203,7 @@ Game-content build (`PalletGroupSchema.MarrowGame` set) instead writes to `Libra
 - Runtime discovery: `MarrowSDK.RuntimeModsPath` = `persistentDataPath/Mods` [src: Scripts/SLZ.Marrow/SLZ.Marrow/MarrowSDK.cs:71-90]. Pallets are located via `*.manifest` files, and the manifest's `palletPath`/`catalogPath` are used; catalog files are expected as `catalog_<name>.json` next to the pallet json (`AssetWarehouse.cs:191-205, 1327-1352`; `PalletManifest.cs:70-86`).
 - The SDK's non-editor `LoadInitialPalletsAsync` body is empty; the shipped game supplies `LoadInitialPalletsAsync_Build`, `LoadPalletsFromModsFolderAsync`, `LoadInternalGamePallets`, `LoadGamePallets` `[game: Il2CppSLZ.Marrow.dll -t Il2CppSLZ.Marrow.Warehouse.AssetWarehouse]`.
 - `.manifest` is never written by the SDK (no `manifest` string in `Scripts/SLZ.Marrow.Editor`); real manifests are JSON v2 objects with `palletBarcode`, `palletPath`, `catalogPath`, `version`, dates, `active` (`[local: .../Mods/Alrauna.AlraunasAvatarsLite.manifest]`).
+- Distribution past the editor install — Forklift repositories, `repositories.txt`, downloads and update detection — is owned by [38-mod-distribution-and-repositories.md](38-mod-distribution-and-repositories.md) §4–§6.
 
 ## 5. Backlot 1.2.0
 

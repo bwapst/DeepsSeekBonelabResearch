@@ -163,6 +163,8 @@ Do not call hollow SDK methods (`CrateSpawner.SpawnSpawnable`, etc.) from editor
 - [ ] Include a README with required game/SDK version, dependencies, and known issues.
 - [ ] Do not ship `Library/`, `obj/`, `.git/`, or editor-only assets inside the pallet folder.
 
+The distribution mechanics behind this checklist — repository JSON, `repositories.txt`, version/update detection, and install identity — are owned by [38-mod-distribution-and-repositories.md](38-mod-distribution-and-repositories.md) §3–§7.
+
 ## 12. Test matrix
 
 | Surface | What it proves | Limits |

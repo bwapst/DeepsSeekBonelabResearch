@@ -91,6 +91,7 @@ last_verified: 2026-12-10
 - `PalletDependencies` is a `List<PalletReference>`; editor-only dependency loading skips references whose ID contains `SLZ.BONELAB`, and resolves the rest from manifests found under `MarrowSDK.RuntimeModsPath`. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/Pallet.cs:174] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/AssetWarehouse.cs:1178]
 - `PalletManifest` (sealed) stores `PalletBarcode`, `PalletPath`, `CatalogPath`, `Version`, `InstalledDate`, `UpdatedDate`, `ModListing`, `Pallet`, `Catalog`, `ManifestPath`, `Active`. Extension is `.manifest`; default path is `{RuntimeModsPath}/{barcode}.manifest`. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/PalletManifest.cs:13] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/PalletManifest.cs:70] [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/PalletManifest.cs:83]
 - `RuntimePallet` is just `Pallet` + catalog fields; the warehouse manifest holds the `IResourceLocator` separately. [src: Scripts/SLZ.Marrow/SLZ.Marrow.Warehouse/RuntimePallet.cs:9]
+- Shipping and install/update lifecycle (Forklift repositories, `repositories.txt`, manifest regeneration) is owned by [38-mod-distribution-and-repositories.md](38-mod-distribution-and-repositories.md) §4–§7; this section is the field/format model.
 
 ## Reference types and serialized resolution
 

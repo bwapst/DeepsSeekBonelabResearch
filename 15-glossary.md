@@ -145,6 +145,18 @@ Terms are defined as they are used in this KB. Version-specific behavior is note
 
 **Muscle** — One PuppetMaster physics body: rigidbody, collider, joint, target bone, and `Muscle.Props` tuning.
 
+## Distribution and repositories
+
+**Forklift** — The game's mod-distribution layer, `SLZ.Marrow.Forklift` (`Model.*`, `ModRepositoryWorkflow`, `ModDownloader`, `ModTargetResolver`) plus the in-game mod browser. It reads repository JSON, resolves per-platform targets, downloads/unzips pallets into `Mods/`, and writes the manifest `modListing` field.
+
+**Mod repository** — A `mod-repo#0` v2 object store (`title`, `description`, `mods[]` references to listings), normally served as `repository.json`. BONELAB has a built-in official repository URL and reads extra URLs from `repositories.txt`; whether the two are always merged is `[UNVERIFIED]`.
+
+**Mod listing** — A `mod-listing#0` entry: pallet `barcode`, `title`, `description`, `author`, `version`, `thumbnailUrl`, and a `targets` map keyed by platform (`pc`, `oculus-quest`). Targets are `mod-target-downloadable#0` (`url`) or `mod-target-modio#0` (`gameId`/`modId`/`modfileId`).
+
+**`repositories.txt`** — One repository URL per line in the game's persistent-data directory (`...\Stress Level Zero\BONELAB\repositories.txt` on PC, `.../com.StressLevelZero.BONELAB/files/` on Quest). Loaded at startup; developer mode edits it live with `repo.add`/`repo.list`/`repo.del`. Whether `#` comment lines are skipped is `[UNVERIFIED]`.
+
+**`PalletCollisionException`** — Forklift install-time rejection when a downloaded pallet's barcode already exists. The warehouse load path does not use it: `_palletRegistry[barcode]` silently last-write-wins.
+
 ## Code modding
 
 **MelonLoader** — IL2CPP/Mono Unity mod loader. Injects via `version.dll`, generates `Il2CppAssemblies`, loads `Mods`/`Plugins`/`UserLibs`.

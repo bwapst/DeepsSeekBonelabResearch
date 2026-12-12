@@ -20,6 +20,7 @@ You are an agent working on BONELAB content or code. This file tells you what to
 | Avatar performance, optimization, case studies | `35-avatar-performance-and-case-studies.md` | Guessing budgets instead of measuring |
 | Game update history / version correlation | `36-game-update-history.md` | Inferring old version strings from build IDs |
 | Avatar animation, eyes/head, visemes, face tracking | `37-avatar-animation-and-face-tracking.md` | Assuming player avatars get a face/viseme driver |
+| Ship/distribute a mod, repositories, install/update lifecycle | `38-mod-distribution-and-repositories.md` | Treating a repo listing title or zip name as the install identity |
 | Build a gun/NPC prefab in Extended | `05b-extended-weapon-authoring.md`, `18-npc-creation.md` | — |
 | Create/spawn NPCs, encounters, ragdolls | `18-npc-creation.md` | Using the gun guide's inferred NPC section alone |
 | Build custom props/items/spawnables | `19-custom-spawnables-items.md` | — |

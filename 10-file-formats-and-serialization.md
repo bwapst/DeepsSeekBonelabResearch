@@ -723,6 +723,8 @@ Historical caveat: the community generator `laundmo/bonelab-mod-repo` emitted **
 - The game-side workflow class is `SLZ.Marrow.Forklift.ModRepositoryWorkflow` with coroutine state `_repositoriesTxt` [game: Il2CppSLZ.Marrow.dll!ModRepositoryWorkflow].
 - Platform selection uses `ModTargetResolver.TrySelectModTarget<T>` with a configurable preference order (`_targetPreferenceOrder`); the repository supplies the platform keys (`pc`, `oculus-quest`) [game: Il2CppSLZ.Marrow.dll!ModTargetResolver].
 
+For the distribution lifecycle around this JSON — repository discovery, target selection, download/install, update detection and versioning — see [38-mod-distribution-and-repositories.md](38-mod-distribution-and-repositories.md) §3–§10. This section owns only the on-disk shape.
+
 ## 9. Inspection recipes
 
 All commands are read-only. Run from `Mods/` unless noted. On Windows use Git Bash or adapt paths.
